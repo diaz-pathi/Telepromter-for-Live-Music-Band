@@ -13,6 +13,13 @@ const qrcode = require('qrcode');
 const mdns = require('multicast-dns');
 const db = require('./db'); // XAMPP Database connection
 
+process.on('uncaughtException', (err) => {
+    console.error('💥 [Uncaught Exception]:', err);
+});
+process.on('unhandledRejection', (reason, promise) => {
+    console.error('💥 [Unhandled Rejection]:', reason);
+});
+
 // Function to automatically detect machine's Local Wi-Fi / LAN IP address
 function getLocalIp() {
     const interfaces = os.networkInterfaces();
@@ -1299,6 +1306,7 @@ app.post('/api/admin/sessions/:id/setlists/add', (req, res) => {
                         // Sync lines into session_lines table automatically
                         syncSessionLines(sessionId, (syncErr) => {
                             if (syncErr) console.error('Error syncing session lines after add:', syncErr);
+                            refreshSessionTimelineRanges(sessionId);
 
                             if (isAjax) {
                                 return res.json({
@@ -1338,6 +1346,7 @@ app.post('/api/admin/sessions/:id/setlists/edit/:sessionSetlistId', (req, res) =
             console.error('Error updating session setlist:', err);
             return res.redirect(`/admin/sessions?error=${encodeURIComponent('Failed to update session setlist')}&sessionId=${sessionId}`);
         }
+        refreshSessionTimelineRanges(sessionId);
         res.redirect(`/admin/sessions?success=${encodeURIComponent('Session setlist updated successfully')}&sessionId=${sessionId}`);
     });
 });
@@ -1367,6 +1376,7 @@ app.post('/api/admin/sessions/:id/setlists/remove/:sessionSetlistId', (req, res)
             // Automatically re-sync session_lines table
             syncSessionLines(sessionId, (syncErr) => {
                 if (syncErr) console.error('Error syncing session lines after remove:', syncErr);
+                refreshSessionTimelineRanges(sessionId);
 
                 if (isAjax) {
                     return res.json({ success: true, message: 'Setlist removed and session lines synced' });
@@ -1432,6 +1442,7 @@ app.post('/api/admin/sessions/:id/setlists/move', (req, res) => {
                             // Automatically re-sync session_lines so the new order reflects immediately
                             syncSessionLines(sessionId, (syncErr) => {
                                 if (syncErr) console.error('Error syncing session lines after move:', syncErr);
+                                refreshSessionTimelineRanges(sessionId);
                                 res.redirect(`/admin/sessions?success=${encodeURIComponent('Setlist order updated and lines synced')}&sessionId=${sessionId}`);
                             });
                         }
@@ -1458,6 +1469,7 @@ app.post('/api/admin/sessions/:id/sync', (req, res) => {
             return res.redirect(`/admin/sessions?error=${encodeURIComponent('Failed to sync session lines')}&sessionId=${sessionId}`);
         }
 
+        refreshSessionTimelineRanges(sessionId);
         const count = result ? result.syncedCount : 0;
         if (isAjax) {
             return res.json({
@@ -1620,6 +1632,8 @@ app.post('/api/admin/sessions/:id/lines/save-positions', (req, res) => {
                 completed++;
                 if (completed === updates.length && !hasError) {
                     console.log(`Updated Ableton position for ${updates.length} lines in session #${sessionId}`);
+                    refreshSessionTimelineRanges(sessionId);
+                    refreshSessionStopCues(sessionId);
                     return res.json({
                         success: true,
                         updatedCount: updates.length,
@@ -1923,6 +1937,8 @@ app.post('/api/admin/sessions/:id/lines/update', (req, res) => {
                 console.error('Error updating session line:', err);
                 return res.status(500).json({ success: false, error: 'Failed to update line' });
             }
+            refreshSessionTimelineRanges(sessionId);
+            refreshSessionStopCues(sessionId);
             return res.json({
                 success: true,
                 message: 'Line updated successfully!'
@@ -4342,78 +4358,130 @@ refreshSessionStopCues();
 // Ableton Multi-Song Arrangement Timeline Ranges
 // Maps sequential songs/setlists on the Ableton timeline (e.g. Song 1 in 4/4 from Bar 1-97, Song 2 in 6/8 from Bar 98+)
 let sessionTimelineRanges = [];
+let currentActiveSessionId = null;
 
-function refreshSessionTimelineRanges(sessionId = null) {
-    const sql = sessionId
-        ? `SELECT 
-            ss.session_setlist_id,
-            ss.setlist_id,
-            ss.set_order,
-            ss.time_signature,
-            MIN(CAST(SUBSTRING_INDEX(sl.ableton_position, '.', 1) AS UNSIGNED)) as min_bar,
-            MAX(CAST(SUBSTRING_INDEX(sl.ableton_position, '.', 1) AS UNSIGNED)) as max_bar
-        FROM session_setlists ss
-        LEFT JOIN session_lines sl ON ss.session_setlist_id = sl.session_setlist_id 
-            AND sl.ableton_position IS NOT NULL AND sl.ableton_position != ''
-        WHERE ss.session_id = ?
-        GROUP BY ss.session_setlist_id
-        ORDER BY ss.set_order ASC`
-        : `SELECT 
-            ss.session_setlist_id,
-            ss.setlist_id,
-            ss.set_order,
-            ss.time_signature,
-            MIN(CAST(SUBSTRING_INDEX(sl.ableton_position, '.', 1) AS UNSIGNED)) as min_bar,
-            MAX(CAST(SUBSTRING_INDEX(sl.ableton_position, '.', 1) AS UNSIGNED)) as max_bar
-        FROM session_setlists ss
-        LEFT JOIN session_lines sl ON ss.session_setlist_id = sl.session_setlist_id 
-            AND sl.ableton_position IS NOT NULL AND sl.ableton_position != ''
-        GROUP BY ss.session_setlist_id
-        ORDER BY ss.set_order ASC`;
-    const params = sessionId ? [sessionId] : [];
-    db.query(sql, params, (err, rows) => {
+function buildTimelineRanges(rows) {
+    if (!rows || rows.length === 0) return [];
+
+    let lastEndBar = 0;
+
+    // First pass: resolve startBar and endBar for each setlist
+    const resolvedRows = rows.map((r, idx) => {
+        const sig = r.time_signature || '4/4';
+        const parts = sig.split('/');
+        const num = parseInt(parts[0], 10) || 4;
+        const den = parseInt(parts[1], 10) || 4;
+        const sixteenthsPerBeat = Math.max(1, Math.round(4 * (4 / den)));
+        const sixteenthsPerBar = num * sixteenthsPerBeat;
+
+        // If it's the very first song in the arrangement, Ableton timeline always starts at Bar 1
+        let startBar;
+        if (idx === 0) {
+            startBar = 1;
+        } else {
+            startBar = r.min_bar ? Math.max(1, r.min_bar) : (lastEndBar + 1);
+        }
+
+        // Find the next setlist that has a known min_bar to determine where this setlist ends
+        let nextStartBar = null;
+        for (let j = idx + 1; j < rows.length; j++) {
+            if (rows[j].min_bar) {
+                nextStartBar = Math.max(startBar + 1, rows[j].min_bar);
+                break;
+            }
+        }
+
+        let endBar;
+        if (nextStartBar) {
+            endBar = nextStartBar - 1;
+        } else {
+            endBar = (r.max_bar && r.max_bar >= startBar) ? r.max_bar : (startBar + 32);
+        }
+
+        lastEndBar = endBar;
+
+        return {
+            ...r,
+            sig,
+            num,
+            den,
+            sixteenthsPerBeat,
+            sixteenthsPerBar,
+            startBar,
+            endBar
+        };
+    });
+
+    // Second pass: compute cumulative sixteenths across continuous arrangement timeline
+    let currentSixteenths = 0;
+    const ranges = resolvedRows.map((r, idx) => {
+        // If there was an untimed gap before this song (e.g. startBar > lastEndBar + 1)
+        if (idx > 0 && r.startBar > resolvedRows[idx - 1].endBar + 1) {
+            const gapBars = r.startBar - (resolvedRows[idx - 1].endBar + 1);
+            // Default 4/4 (16 sixteenths per bar) for untimed gaps
+            currentSixteenths += gapBars * 16;
+        }
+
+        const rangeStartSixteenths = currentSixteenths;
+        const barCount = (r.endBar - r.startBar + 1);
+        currentSixteenths += (barCount * r.sixteenthsPerBar);
+
+        return {
+            session_setlist_id: r.session_setlist_id,
+            setlist_id: r.setlist_id,
+            set_order: r.set_order,
+            time_signature: r.sig,
+            num: r.num,
+            den: r.den,
+            sixteenthsPerBeat: r.sixteenthsPerBeat,
+            sixteenthsPerBar: r.sixteenthsPerBar,
+            startBar: r.startBar,
+            endBar: r.endBar,
+            barCount,
+            rangeStartSixteenths
+        };
+    });
+
+    return ranges;
+}
+
+function queryRangesForSession(sessionId) {
+    const sql = `SELECT 
+        ss.session_setlist_id,
+        ss.setlist_id,
+        ss.set_order,
+        ss.time_signature,
+        MIN(CAST(SUBSTRING_INDEX(sl.ableton_position, '.', 1) AS UNSIGNED)) as min_bar,
+        MAX(CAST(SUBSTRING_INDEX(sl.ableton_position, '.', 1) AS UNSIGNED)) as max_bar
+    FROM session_setlists ss
+    LEFT JOIN session_lines sl ON ss.session_setlist_id = sl.session_setlist_id 
+        AND sl.ableton_position IS NOT NULL AND sl.ableton_position != ''
+    WHERE ss.session_id = ?
+    GROUP BY ss.session_setlist_id
+    ORDER BY ss.set_order ASC`;
+
+    db.query(sql, [sessionId], (err, rows) => {
         if (!err && rows && rows.length > 0) {
-            let accumulatedSixteenths = 0;
-            let lastBar = 0;
-            sessionTimelineRanges = rows.map((r, idx) => {
-                const sig = r.time_signature || '4/4';
-                const parts = sig.split('/');
-                const num = parseInt(parts[0], 10) || 4;
-                const den = parseInt(parts[1], 10) || 4;
-                const sixteenthsPerBeat = Math.max(1, Math.round(4 * (4 / den)));
-                const sixteenthsPerBar = num * sixteenthsPerBeat;
-
-                const startBar = r.min_bar ? Math.max(1, r.min_bar) : (lastBar + 1);
-                if (startBar > lastBar + 1 && lastBar > 0) {
-                    accumulatedSixteenths += (startBar - (lastBar + 1)) * 16;
-                }
-
-                const rangeStartSixteenths = (idx === 0) 
-                    ? (startBar - 1) * sixteenthsPerBar 
-                    : accumulatedSixteenths;
-
-                const endBar = (r.max_bar && r.max_bar >= startBar) ? r.max_bar : startBar;
-                const barCount = (endBar - startBar + 1);
-                accumulatedSixteenths = rangeStartSixteenths + (barCount * sixteenthsPerBar);
-                lastBar = endBar;
-
-                return {
-                    session_setlist_id: r.session_setlist_id,
-                    setlist_id: r.setlist_id,
-                    set_order: r.set_order,
-                    time_signature: sig,
-                    num,
-                    den,
-                    sixteenthsPerBeat,
-                    sixteenthsPerBar,
-                    startBar,
-                    endBar,
-                    rangeStartSixteenths
-                };
-            });
+            sessionTimelineRanges = buildTimelineRanges(rows);
             console.log('🗺️ [Timeline Engine] Active Session Arrangement Ranges:', sessionTimelineRanges.map(r => `Set ${r.set_order} (${r.time_signature}): Bars ${r.startBar}-${r.endBar} @ SPP ${r.rangeStartSixteenths}`));
         }
     });
+}
+
+function refreshSessionTimelineRanges(sessionId = null) {
+    if (sessionId) {
+        currentActiveSessionId = sessionId;
+        queryRangesForSession(sessionId);
+    } else if (currentActiveSessionId) {
+        queryRangesForSession(currentActiveSessionId);
+    } else {
+        db.query('SELECT session_id FROM sessions ORDER BY session_id DESC LIMIT 1', (err, rows) => {
+            if (!err && rows && rows.length > 0) {
+                currentActiveSessionId = rows[0].session_id;
+                queryRangesForSession(currentActiveSessionId);
+            }
+        });
+    }
 }
 refreshSessionTimelineRanges();
 
@@ -4432,6 +4500,13 @@ function calculateAbletonSpp(bar, beat) {
         } else {
             targetRange = sessionTimelineRanges[0];
         }
+    }
+
+    // Automatically align active state time signature with the target song range
+    if (targetRange && targetRange.time_signature) {
+        abletonLiveState.timeSignature = targetRange.time_signature;
+        abletonLiveState.beatsPerBar = targetRange.num || 4;
+        abletonLiveState.timeSignatureDenominator = targetRange.den || 4;
     }
 
     const elapsedBars = Math.max(0, bar - targetRange.startBar);
@@ -5307,6 +5382,17 @@ function attachMidiInputListeners(inputInstance) {
                 abletonLiveState.beat = (abletonLiveState.beat % beatsPerBar) + 1;
                 if (abletonLiveState.beat === 1) {
                     abletonLiveState.bar += 1;
+
+                    // Automatically check if arrangement timeline transitioned into another song/meter
+                    if (sessionTimelineRanges && sessionTimelineRanges.length > 0) {
+                        const currentRange = sessionTimelineRanges.find(r => abletonLiveState.bar >= r.startBar && abletonLiveState.bar <= r.endBar);
+                        if (currentRange && currentRange.time_signature !== abletonLiveState.timeSignature) {
+                            console.log(`⏱️ [Arrangement Timeline Transition] Ableton crossed into Set ${currentRange.set_order} (${currentRange.time_signature}) at Bar ${abletonLiveState.bar}`);
+                            abletonLiveState.timeSignature = currentRange.time_signature;
+                            abletonLiveState.beatsPerBar = currentRange.num || 4;
+                            abletonLiveState.timeSignatureDenominator = currentRange.den || 4;
+                        }
+                    }
                 }
                 abletonLiveState.position = `${abletonLiveState.bar}.${abletonLiveState.beat}`;
 

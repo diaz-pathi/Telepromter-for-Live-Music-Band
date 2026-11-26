@@ -441,7 +441,12 @@ function selectPrompterLineByIdx(idx, smooth = true, force = false, fromUserClic
         }
 
         if (targetPos) {
-            const sigToUse = timeSignatureOverride || teleprompterState.timeSignature || (teleprompterState.currentSetlist ? teleprompterState.currentSetlist.time_signature : '4/4');
+            let lineSetlistMeter = null;
+            if (currentLine && currentLine.session_setlist_id && teleprompterState.setlists) {
+                const matchedSl = teleprompterState.setlists.find(s => Number(s.session_setlist_id) === Number(currentLine.session_setlist_id));
+                if (matchedSl && matchedSl.time_signature) lineSetlistMeter = matchedSl.time_signature;
+            }
+            const sigToUse = timeSignatureOverride || lineSetlistMeter || teleprompterState.timeSignature || (teleprompterState.currentSetlist ? teleprompterState.currentSetlist.time_signature : '4/4');
             console.log(`🎹 [Keyboardist Master Seek] Line ${idx + 1} clicked -> Moving Ableton to ${targetPos} (meter: ${sigToUse})`);
             seekAbletonPlayhead(targetPos, currentLine.session_line_id, sigToUse);
         } else {
