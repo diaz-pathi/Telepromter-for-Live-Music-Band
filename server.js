@@ -4129,6 +4129,7 @@ const renderPlayer = (req, res) => {
                                         };
                                     });
                                     console.log(`🛑 [Auto-Stop Engine] Session ${sessId} cached ${sessionStopCues.length} STOP cue(s):`, sessionStopCues.map(c => `Bar ${c.bar}.${c.beat}`));
+                                    refreshSessionTimelineRanges(sessId);
 
                                     // Initial chord & lyrics preview from the first valid line (excluding STOP cues)
                                     let initialChord = '--';
@@ -4337,6 +4338,146 @@ function refreshSessionStopCues(sessionId = null) {
     });
 }
 refreshSessionStopCues();
+
+// Ableton Multi-Song Arrangement Timeline Ranges
+// Maps sequential songs/setlists on the Ableton timeline (e.g. Song 1 in 4/4 from Bar 1-97, Song 2 in 6/8 from Bar 98+)
+let sessionTimelineRanges = [];
+
+function refreshSessionTimelineRanges(sessionId = null) {
+    const sql = sessionId
+        ? `SELECT 
+            ss.session_setlist_id,
+            ss.setlist_id,
+            ss.set_order,
+            ss.time_signature,
+            MIN(CAST(SUBSTRING_INDEX(sl.ableton_position, '.', 1) AS UNSIGNED)) as min_bar,
+            MAX(CAST(SUBSTRING_INDEX(sl.ableton_position, '.', 1) AS UNSIGNED)) as max_bar
+        FROM session_setlists ss
+        LEFT JOIN session_lines sl ON ss.session_setlist_id = sl.session_setlist_id 
+            AND sl.ableton_position IS NOT NULL AND sl.ableton_position != ''
+        WHERE ss.session_id = ?
+        GROUP BY ss.session_setlist_id
+        ORDER BY ss.set_order ASC`
+        : `SELECT 
+            ss.session_setlist_id,
+            ss.setlist_id,
+            ss.set_order,
+            ss.time_signature,
+            MIN(CAST(SUBSTRING_INDEX(sl.ableton_position, '.', 1) AS UNSIGNED)) as min_bar,
+            MAX(CAST(SUBSTRING_INDEX(sl.ableton_position, '.', 1) AS UNSIGNED)) as max_bar
+        FROM session_setlists ss
+        LEFT JOIN session_lines sl ON ss.session_setlist_id = sl.session_setlist_id 
+            AND sl.ableton_position IS NOT NULL AND sl.ableton_position != ''
+        GROUP BY ss.session_setlist_id
+        ORDER BY ss.set_order ASC`;
+    const params = sessionId ? [sessionId] : [];
+    db.query(sql, params, (err, rows) => {
+        if (!err && rows && rows.length > 0) {
+            let accumulatedSixteenths = 0;
+            let lastBar = 0;
+            sessionTimelineRanges = rows.map((r, idx) => {
+                const sig = r.time_signature || '4/4';
+                const parts = sig.split('/');
+                const num = parseInt(parts[0], 10) || 4;
+                const den = parseInt(parts[1], 10) || 4;
+                const sixteenthsPerBeat = Math.max(1, Math.round(4 * (4 / den)));
+                const sixteenthsPerBar = num * sixteenthsPerBeat;
+
+                const startBar = r.min_bar ? Math.max(1, r.min_bar) : (lastBar + 1);
+                if (startBar > lastBar + 1 && lastBar > 0) {
+                    accumulatedSixteenths += (startBar - (lastBar + 1)) * 16;
+                }
+
+                const rangeStartSixteenths = (idx === 0) 
+                    ? (startBar - 1) * sixteenthsPerBar 
+                    : accumulatedSixteenths;
+
+                const endBar = (r.max_bar && r.max_bar >= startBar) ? r.max_bar : startBar;
+                const barCount = (endBar - startBar + 1);
+                accumulatedSixteenths = rangeStartSixteenths + (barCount * sixteenthsPerBar);
+                lastBar = endBar;
+
+                return {
+                    session_setlist_id: r.session_setlist_id,
+                    setlist_id: r.setlist_id,
+                    set_order: r.set_order,
+                    time_signature: sig,
+                    num,
+                    den,
+                    sixteenthsPerBeat,
+                    sixteenthsPerBar,
+                    startBar,
+                    endBar,
+                    rangeStartSixteenths
+                };
+            });
+            console.log('🗺️ [Timeline Engine] Active Session Arrangement Ranges:', sessionTimelineRanges.map(r => `Set ${r.set_order} (${r.time_signature}): Bars ${r.startBar}-${r.endBar} @ SPP ${r.rangeStartSixteenths}`));
+        }
+    });
+}
+refreshSessionTimelineRanges();
+
+function calculateAbletonSpp(bar, beat) {
+    if (!sessionTimelineRanges || sessionTimelineRanges.length === 0) {
+        const den = abletonLiveState.timeSignatureDenominator || 4;
+        const sixteenthsPerBeat = Math.max(1, Math.round(4 * (4 / den)));
+        const beatsPerBar = abletonLiveState.beatsPerBar || 4;
+        return ((bar - 1) * beatsPerBar + (beat - 1)) * sixteenthsPerBeat;
+    }
+
+    let targetRange = sessionTimelineRanges.find(r => bar >= r.startBar && bar <= r.endBar);
+    if (!targetRange) {
+        if (bar >= sessionTimelineRanges[sessionTimelineRanges.length - 1].startBar) {
+            targetRange = sessionTimelineRanges[sessionTimelineRanges.length - 1];
+        } else {
+            targetRange = sessionTimelineRanges[0];
+        }
+    }
+
+    const elapsedBars = Math.max(0, bar - targetRange.startBar);
+    const sixteenths = targetRange.rangeStartSixteenths 
+        + (elapsedBars * targetRange.sixteenthsPerBar) 
+        + ((beat - 1) * targetRange.sixteenthsPerBeat);
+    return sixteenths;
+}
+
+function convertSppToPosition(sixteenths) {
+    if (!sessionTimelineRanges || sessionTimelineRanges.length === 0) {
+        const den = abletonLiveState.timeSignatureDenominator || 4;
+        const sixteenthsPerBeat = Math.max(1, Math.round(4 * (4 / den)));
+        const totalBeats = Math.floor(sixteenths / sixteenthsPerBeat);
+        const beatsPerBar = abletonLiveState.beatsPerBar || 4;
+        return {
+            bar: Math.floor(totalBeats / beatsPerBar) + 1,
+            beat: (totalBeats % beatsPerBar) + 1,
+            meter: abletonLiveState.timeSignature,
+            num: beatsPerBar,
+            den: den
+        };
+    }
+
+    let targetRange = sessionTimelineRanges[0];
+    for (let i = sessionTimelineRanges.length - 1; i >= 0; i--) {
+        if (sixteenths >= sessionTimelineRanges[i].rangeStartSixteenths) {
+            targetRange = sessionTimelineRanges[i];
+            break;
+        }
+    }
+
+    const elapsedSixteenths = sixteenths - targetRange.rangeStartSixteenths;
+    const elapsedBars = Math.floor(elapsedSixteenths / targetRange.sixteenthsPerBar);
+    const remainderSixteenths = elapsedSixteenths % targetRange.sixteenthsPerBar;
+    const beat = Math.floor(remainderSixteenths / targetRange.sixteenthsPerBeat) + 1;
+    const bar = targetRange.startBar + elapsedBars;
+
+    return {
+        bar,
+        beat,
+        meter: targetRange.time_signature,
+        num: targetRange.num,
+        den: targetRange.den
+    };
+}
 
 // Automatically check if current playback position matches an active session STOP cue
 function checkAndTriggerAutoStop(bar, beat) {
@@ -4591,11 +4732,8 @@ function seekAbletonPlayhead(posString, options = {}) {
         abletonLiveState.timeSignatureDenominator = (den > 0) ? den : 4;
     }
 
-    const den = abletonLiveState.timeSignatureDenominator || 4;
-    const sixteenthsPerBeat = Math.max(1, Math.round(4 * (4 / den)));
-    const beatsPerBar = abletonLiveState.beatsPerBar || 4;
-    const quarterBeats = (bar - 1) * beatsPerBar + (beat - 1);
-    const sixteenths = quarterBeats * sixteenthsPerBeat;
+    const sixteenths = calculateAbletonSpp(bar, beat);
+    const quarterBeats = Math.floor(sixteenths / 4);
 
     console.log(`🚀 [Keyboardist Cue Click] Seeking Ableton Live Playhead -> Bar ${bar}, Beat ${beat} (Position: ${bar}.${beat}, SPP sixteenths: ${sixteenths})`);
 
@@ -4682,11 +4820,8 @@ function controlAbletonTransport(action, options = {}) {
             const parts = lastCuePosition.split('.');
             cueBar = parseInt(parts[0], 10) || 1;
             cueBeat = parseInt(parts[1], 10) || 1;
-            const den = abletonLiveState.timeSignatureDenominator || 4;
-            const sixteenthsPerBeat = Math.max(1, Math.round(4 * (4 / den)));
-            const beatsPerBar = abletonLiveState.beatsPerBar || 4;
-            quarterBeats = (cueBar - 1) * beatsPerBar + (cueBeat - 1);
-            const sixteenths = quarterBeats * sixteenthsPerBeat;
+            const sixteenths = calculateAbletonSpp(cueBar, cueBeat);
+            quarterBeats = Math.floor(sixteenths / 4);
 
             // 1. Send MIDI SPP to ensure MIDI clock syncs to the cue point
             midiOutputs.forEach(({ name, port }) => {
@@ -5099,14 +5234,16 @@ function attachMidiInputListeners(inputInstance) {
     inputInstance.on('position', (msg) => {
         if (msg && typeof msg.value === 'number') {
             const sixteenths = msg.value;
-            const den = abletonLiveState.timeSignatureDenominator || 4;
-            const sixteenthsPerBeat = Math.max(1, Math.round(4 * (4 / den)));
-            const totalBeats = Math.floor(sixteenths / sixteenthsPerBeat);
-            const beatsPerBar = abletonLiveState.beatsPerBar || 4;
+            const pos = convertSppToPosition(sixteenths);
 
-            abletonLiveState.bar = Math.floor(totalBeats / beatsPerBar) + 1;
-            abletonLiveState.beat = (totalBeats % beatsPerBar) + 1;
-            abletonLiveState.position = `${abletonLiveState.bar}.${abletonLiveState.beat}`;
+            abletonLiveState.bar = pos.bar;
+            abletonLiveState.beat = pos.beat;
+            abletonLiveState.position = `${pos.bar}.${pos.beat}`;
+            if (pos.meter && pos.meter !== abletonLiveState.timeSignature) {
+                abletonLiveState.timeSignature = pos.meter;
+                abletonLiveState.beatsPerBar = pos.num || 4;
+                abletonLiveState.timeSignatureDenominator = pos.den || 4;
+            }
 
             console.log(`Ableton SPP: Position ${abletonLiveState.position} (Bar ${abletonLiveState.bar}, Beat ${abletonLiveState.beat}, meter ${abletonLiveState.timeSignature})`);
 
