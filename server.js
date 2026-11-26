@@ -5107,12 +5107,27 @@ wss.on('connection', (ws) => {
                 if (parsed.currentSetlist) abletonLiveState.currentSetlist = parsed.currentSetlist;
                 if (parsed.nextSetlist) abletonLiveState.nextSetlist = parsed.nextSetlist;
 
-                console.log(`⏱️ Active Setlist Switched -> "${parsed.setlistName || (parsed.currentSetlist && parsed.currentSetlist.setlist_name) || ''}", Meter: ${timeSig} (${abletonLiveState.beatsPerBar} beats/bar, den: ${abletonLiveState.timeSignatureDenominator})`);
+                // If a seekPosition was provided with the switch, update position immediately to avoid broadcasting stale cue position
+                if (parsed.seekPosition && typeof parsed.seekPosition === 'string') {
+                    const cleanSeek = parsed.seekPosition.trim();
+                    const partsSeek = cleanSeek.split('.');
+                    const b = parseInt(partsSeek[0], 10);
+                    const bt = partsSeek.length > 1 ? (parseInt(partsSeek[1], 10) || 1) : 1;
+                    if (!isNaN(b) && b > 0) {
+                        abletonLiveState.bar = b;
+                        abletonLiveState.beat = bt;
+                        abletonLiveState.position = `${b}.${bt}`;
+                        lastCuePosition = `${b}.${bt}`;
+                    }
+                }
+
+                console.log(`⏱️ Active Setlist Switched -> "${parsed.setlistName || (parsed.currentSetlist && parsed.currentSetlist.setlist_name) || ''}", Meter: ${timeSig} (${abletonLiveState.beatsPerBar} beats/bar, den: ${abletonLiveState.timeSignatureDenominator}), Position: ${abletonLiveState.position}`);
 
                 // Broadcast updated state to all connected devices in the band
                 broadcastToAllClients({
                     type: 'ABLETON_SYNC',
-                    ...abletonLiveState
+                    ...abletonLiveState,
+                    action: 'SWITCH_ACTIVE_SETLIST'
                 });
             }
             // Keyboardist clicking a line to jump Ableton's playhead

@@ -910,6 +910,10 @@ function handleIncomingAbletonPosition(data) {
         selectPrompterLineByIdx(0, true, true, false);
         return;
     }
+    // Setlist switch broadcast only updates tags and meter; ignore position matching to prevent bouncing across songs
+    if (data.action === 'SWITCH_ACTIVE_SETLIST' || data.action === 'SETLIST_TIME_SIGNATURE_CHANGE') {
+        return;
+    }
     if (data.action === 'PLAYHEAD_SEEK' && data.seekLineId) {
         const posDisplay = document.getElementById('abletonPositionDisplay');
         const barDisplay = document.getElementById('abletonBarDisplay');
@@ -1020,8 +1024,15 @@ function syncPositionWithPrompterLines(posString, barNum, beatNum) {
 
     if (matchIdx !== -1) {
         const targetLine = lines[matchIdx];
-        // If line is in a different setlist, switch setlist view automatically
+        // If line is in a different setlist, switch setlist view automatically ONLY while playing
         if (activeSetlistId && targetLine.setlist_id && targetLine.setlist_id !== activeSetlistId) {
+            // Never auto-switch setlists when playback is stopped / paused, or right after user clicks a setlist
+            if (!teleprompterState.playing) {
+                return;
+            }
+            if (Date.now() < (teleprompterState.suppressAutoSetlistSwitchUntil || 0)) {
+                return;
+            }
             const setlistObj = (teleprompterState.setlists || []).find(s => s.setlist_id === targetLine.setlist_id);
             if (setlistObj) {
                 switchCurrentSetlistView(setlistObj.setlist_id, setlistObj.time_signature, setlistObj.default_bpm, setlistObj.setlist_name, false);
@@ -1182,21 +1193,11 @@ function switchCurrentSetlistView(setlistId, timeSignature, bpm, setlistName, au
     // 4. Update HUD tags (Now Playing & Next Playing)
     updateSetlistHudTags(curr, next);
 
-    // 5. Inform server & sync all band members' monitors to this setlist & meter
-    if (window.teleprompterSocket && window.teleprompterSocket.readyState === WebSocket.OPEN) {
-        window.teleprompterSocket.send(JSON.stringify({
-            action: 'SWITCH_ACTIVE_SETLIST',
-            setlistId: curr.setlist_id,
-            sessionSetlistId: curr.session_setlist_id,
-            timeSignature: sig,
-            bpm: targetBpm,
-            setlistName: setlistName || curr.setlist_name,
-            currentSetlist: curr,
-            nextSetlist: next
-        }));
+    if (fromUserClick) {
+        teleprompterState.suppressAutoSetlistSwitchUntil = Date.now() + 2500;
     }
 
-    // 6. Locate first VALID line for this setlist (strictly excluding STOP lines)
+    // 5. Locate first VALID line for this setlist (strictly excluding STOP lines)
     const lines = teleprompterState.sessionLines || [];
     let firstLineIndex = lines.findIndex(l => {
         const matches = targetSlId && l.session_setlist_id
@@ -1205,6 +1206,26 @@ function switchCurrentSetlistView(setlistId, timeSignature, bpm, setlistName, au
         const isStopCue = (l.lyrics_text || '').trim().toUpperCase() === 'STOP';
         return matches && !isStopCue;
     });
+
+    let targetPos = null;
+    if (firstLineIndex !== -1 && lines[firstLineIndex]) {
+        targetPos = (lines[firstLineIndex].ableton_position || '').trim();
+    }
+
+    // 6. Inform server & sync all band members' monitors to this setlist & meter
+    if (window.teleprompterSocket && window.teleprompterSocket.readyState === WebSocket.OPEN) {
+        window.teleprompterSocket.send(JSON.stringify({
+            action: 'SWITCH_ACTIVE_SETLIST',
+            setlistId: curr.setlist_id,
+            sessionSetlistId: curr.session_setlist_id,
+            timeSignature: sig,
+            bpm: targetBpm,
+            setlistName: setlistName || curr.setlist_name,
+            seekPosition: targetPos,
+            currentSetlist: curr,
+            nextSetlist: next
+        }));
+    }
 
     const allLineElements = document.querySelectorAll('.prompter-line-item');
     allLineElements.forEach(item => {
