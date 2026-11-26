@@ -1,0 +1,769 @@
+<%- include('partials/header', { pageTitle: 'Manage Songs Database - Neon Vibes Admin' , isAdminPage: true }) %>
+
+    <div class="admin-wrapper">
+        <!-- Admin Portal Sidebar -->
+        <%- include('partials/admin-sidebar', { activeTab: 'songs' }) %>
+
+            <!-- Main Content Area -->
+            <main class="admin-main">
+                <!-- Top Action Bar with Admin Username & Logout in Right Corner -->
+                <div class="admin-topbar">
+                    <div class="admin-topbar-left">
+                        <button type="button" class="admin-mobile-toggle" onclick="toggleAdminSidebar(true)">
+                            <i class="ri-menu-2-line"></i>
+                            <span>MENU</span>
+                        </button>
+                        <div class="admin-page-breadcrumb">
+                            <span style="color: var(--text-dim);">STAGE MASTER CONTROL</span>
+                            <i class="ri-arrow-right-s-line" style="color: var(--text-dim); font-size: 0.85rem;"></i>
+                            <span style="color: #00f0ff; font-weight: 700;">SONGS DATABASE</span>
+                        </div>
+                    </div>
+
+                    <!-- Right Corner: Wi-Fi Connect, Admin Username & Logout -->
+                    <div class="admin-topbar-right">
+                        <!-- Wi-Fi & Device Connection Details Button -->
+                        <button type="button" class="btn-topbar-wifi" onclick="openNetworkConnectModal()" title="Wi-Fi Router & Device Access Links">
+                            <i class="ri-wifi-line"></i>
+                            <span>WI-FI CONNECT</span>
+                        </button>
+
+                        <div class="admin-user-tag">
+                            <div class="admin-user-avatar">
+                                <i class="ri-user-star-fill"></i>
+                            </div>
+                            <div class="admin-user-meta">
+                                <span class="admin-user-username">
+                                    <%= (typeof adminUser !=='undefined' && adminUser) ? adminUser : ((typeof adminName
+                                        !=='undefined' && adminName) ? adminName : 'Admin' ) %>
+                                </span>
+                                <span class="admin-user-role-label">
+                                    <span class="live-dot"
+                                        style="width: 5px; height: 5px; display: inline-block;"></span> ADMIN
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Logout Button (Icon only) -->
+                        <button type="button" class="btn-topbar-logout" onclick="toggleLogoutModal(true)"
+                            title="Sign Out of Admin Console" style="width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; border-radius: 50%;">
+                            <i class="ri-logout-box-r-line"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <% if (typeof success !=='undefined' && success) { %>
+                    <div class="alert-success-banner" id="successBanner">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <i class="ri-checkbox-circle-fill" style="font-size: 1.3rem; color: #10b981;"></i>
+                            <span>
+                                <%= success %>
+                            </span>
+                        </div>
+                        <button type="button" onclick="document.getElementById('successBanner').remove()"
+                            style="background: none; border: none; color: #94a3b8; font-size: 1.1rem; cursor: pointer;">
+                            <i class="ri-close-line"></i>
+                        </button>
+                    </div>
+                    <% } %>
+
+                        <!-- Section Title & Subtitle -->
+                        <div class="admin-header-banner">
+                            <h1 class="admin-title">SONGS DATABASE</h1>
+                            <p class="admin-subtitle">Maintain stage repertoire tracks, meter, default tempos, musical
+                                keys, lyrics & chords.</p>
+                        </div>
+
+                        <!-- ADD NEW SONG CARD -->
+                        <div class="dash-widget">
+                            <div class="dash-widget-title">
+                                <i class="ri-disc-line"></i>
+                                <span>ADD TRACK TO DATABASE</span>
+                            </div>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+                                Add songs with their BPM, musical key, and time signature to synchronize teleprompter
+                                chord displays.
+                            </p>
+
+                            <form action="/api/admin/songs/add" method="POST" class="player-form-grid"
+                                style="align-items: flex-end;" id="addSongForm">
+                                <div class="form-group" style="flex: 1.5; min-width: 170px; margin-bottom: 0;">
+                                    <label class="form-label" for="songTitle">Song Title</label>
+                                    <div class="input-with-icon">
+                                        <i class="ri-music-fill input-icon"></i>
+                                        <input type="text" id="songTitle" name="title"
+                                            placeholder="e.g. Neon Nightdrive" class="form-control" required
+                                            autocomplete="off">
+                                    </div>
+                                </div>
+
+                                <div class="form-group" style="flex: 1.2; min-width: 150px; margin-bottom: 0;">
+                                    <label class="form-label" for="songArtist">Artist / Composer</label>
+                                    <div class="input-with-icon">
+                                        <i class="ri-user-star-line input-icon"></i>
+                                        <input type="text" id="songArtist" name="artist" placeholder="e.g. Neon Vibes"
+                                            class="form-control" autocomplete="off">
+                                    </div>
+                                </div>
+
+                                <div class="form-group" style="flex: 0.7; min-width: 100px; margin-bottom: 0;">
+                                    <label class="form-label" for="songBpm">Tempo (BPM)</label>
+                                    <div class="input-with-icon">
+                                        <i class="ri-speed-line input-icon"></i>
+                                        <input type="number" id="songBpm" name="default_bpm" placeholder="120"
+                                            value="120" min="1" max="400" class="form-control" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-group" style="flex: 0.7; min-width: 95px; margin-bottom: 0;">
+                                    <label class="form-label" for="songKey">Default Key</label>
+                                    <div class="input-with-icon">
+                                        <i class="ri-key-2-line input-icon"></i>
+                                        <input type="text" id="songKey" name="default_key" placeholder="C" value="C"
+                                            class="form-control" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-group" style="flex: 0.7; min-width: 100px; margin-bottom: 0;">
+                                    <label class="form-label" for="songMeter">Time Sig.</label>
+                                    <div class="input-with-icon">
+                                        <i class="ri-time-line input-icon"></i>
+                                        <input type="text" id="songMeter" name="time_signature" placeholder="4/4"
+                                            value="4/4" class="form-control" list="meterPresets" required
+                                            oninput="sanitizeMeterInput(this)"
+                                            pattern="^[0-9]{1,2}\/[0-9]{1,2}$"
+                                            title="Time Signature must only contain numbers and a single / (e.g. 4/4, 3/4, 6/8)">
+                                        <datalist id="meterPresets">
+                                            <option value="4/4">
+                                            <option value="3/4">
+                                            <option value="6/8">
+                                            <option value="2/4">
+                                            <option value="12/8">
+                                            <option value="5/4">
+                                            <option value="7/8">
+                                        </datalist>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex;">
+                                    <button type="submit" class="btn-neon-primary"
+                                        style="padding: 12px 20px; font-size: 0.88rem; white-space: nowrap; height: 46px;">
+                                        <i class="ri-add-line"></i>
+                                        <span>ADD SONG</span>
+                                    </button>
+                                </div>
+
+                                <!-- DYNAMIC BPM WARNING BANNER -->
+                                <div id="bpmWarningMessage" class="bpm-warning-banner"
+                                    style="display: none; width: 100%; margin-top: 10px;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <i class="ri-alert-fill bpm-warning-icon"></i>
+                                        <span id="bpmWarningText"></span>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- TRACKS IN DATABASE (RENDERED AS CARDS) -->
+                        <div class="dash-widget">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.75rem;">
+                                <div class="dash-widget-title" style="border: none; padding: 0; margin: 0;">
+                                    <i class="ri-disc-fill"></i>
+                                    <span>TRACKS IN DATABASE (<span id="totalSongsBadgeCount"><%= (typeof songs !=='undefined' ) ? songs.length : 0 %></span>)</span>
+                                </div>
+                                <div class="song-filter-pill-badge" id="filterCountBadge" style="display: inline-flex; align-items: center; gap: 6px; background: rgba(0, 240, 255, 0.1); border: 1px solid rgba(0, 240, 255, 0.3); padding: 4px 12px; border-radius: 9999px; font-size: 0.8rem; color: #00f0ff; font-weight: 700;">
+                                    <i class="ri-filter-3-line"></i>
+                                    <span id="filterCountText"><%= (typeof songs !== 'undefined') ? songs.length : 0 %> Tracks</span>
+                                </div>
+                            </div>
+
+                            <!-- REAL-TIME SEARCH & FILTER BAR -->
+                            <div class="song-search-container" style="margin-bottom: 1.25rem;">
+                                <div class="input-with-icon" style="position: relative;">
+                                    <i class="ri-search-2-line input-icon" style="color: #00f0ff; font-size: 1.2rem;"></i>
+                                    <input type="text" id="songSearchInput" 
+                                           placeholder="Search songs by Title, Artist, BPM (e.g. 120), Key (e.g. C), or Time Sig (e.g. 4/4)..." 
+                                           class="form-control" 
+                                           style="padding-left: 44px; padding-right: 40px; height: 48px; border-color: rgba(0, 240, 255, 0.35); background: rgba(15, 23, 42, 0.85); font-size: 0.95rem;" 
+                                           autocomplete="off"
+                                           oninput="filterSongCards(this.value)">
+                                    <button type="button" id="clearSongSearchBtn" onclick="clearSongSearch()" 
+                                            title="Clear search"
+                                            style="display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 1.2rem; padding: 4px;">
+                                        <i class="ri-close-circle-fill"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="songs-container">
+                                <% if (typeof songs !=='undefined' && songs.length> 0) { %>
+                                    <div class="song-cards-grid" id="songCardsGrid">
+                                        <% songs.forEach(function(song) { %>
+                                            <div class="song-card" id="song-card-<%= song.song_id || song.id %>"
+                                                 data-title="<%= (song.title || '').toLowerCase() %>"
+                                                 data-artist="<%= (song.artist || '').toLowerCase() %>"
+                                                 data-bpm="<%= song.default_bpm || '' %>"
+                                                 data-key="<%= (song.default_key || '').toLowerCase() %>"
+                                                 data-meter="<%= (song.time_signature || '').toLowerCase() %>">
+                                                <!-- Card Header -->
+                                                <div class="song-card-top">
+                                                    <div class="song-card-identity">
+                                                        <div class="song-icon-badge">
+                                                            <i class="ri-music-fill"></i>
+                                                        </div>
+                                                        <div class="song-card-titles">
+                                                            <h3 class="song-card-title">
+                                                                <%= song.title %>
+                                                            </h3>
+                                                            <span class="song-card-artist"><i
+                                                                    class="ri-user-voice-line"></i>
+                                                                <%= song.artist || 'Unknown' %>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="song-card-top-right">
+                                                        <button type="button" class="btn-song-card-edit"
+                                                            title="Edit <%= song.title %> Details"
+                                                            data-id="<%= song.song_id || song.id %>"
+                                                            data-title="<%= song.title %>"
+                                                            data-artist="<%= song.artist || '' %>"
+                                                            data-bpm="<%= song.default_bpm || 120 %>"
+                                                            data-key="<%= song.default_key || 'C' %>"
+                                                            data-meter="<%= song.time_signature || '4/4' %>"
+                                                            onclick="handleEditSongClick(this)">
+                                                            <i class="ri-edit-2-line"></i>
+                                                        </button>
+                                                        <button type="button" class="btn-song-card-delete"
+                                                            onclick="openConfirmDeleteModal('/api/admin/songs/delete/<%= song.song_id || song.id %>', 'DELETE SONG', '<%= encodeURIComponent('Are you sure you want to delete &quot;' + (song.title || '').replace(/&quot;/g, '') + '&quot;? All its sections, lyrics and chords will be permanently removed.') %>', 'YES, DELETE SONG')"
+                                                            title="Delete Song">
+                                                            <i class="ri-delete-bin-line"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Metadata Tags -->
+                                                <div class="song-card-tags">
+                                                    <span class="tag-bpm"><i class="ri-speed-up-line"></i>
+                                                        <%= song.default_bpm || 120 %> BPM
+                                                    </span>
+                                                    <span class="tag-key"><i class="ri-key-line"></i>
+                                                        <%= song.default_key || 'C' %>
+                                                    </span>
+                                                    <span class="tag-meter"><i class="ri-time-line"></i>
+                                                        <%= song.time_signature || '4/4' %>
+                                                    </span>
+                                                </div>
+
+                                                <!-- Action Buttons: Lyrics and Chords -->
+                                                <div class="song-card-actions">
+                                                    <% if (song.lyrics_count && song.lyrics_count> 0) { %>
+                                                        <!-- Lyrics Button: LIT UP (Data exists in sections table) -->
+                                                        <a href="/admin/songs/<%= song.song_id || song.id %>/lyrics?mode=edit"
+                                                            class="btn-song-action btn-action-lit-lyrics"
+                                                            title="Edit Lyrics for <%= song.title %>">
+                                                            <span class="lit-pulse-dot"></span>
+                                                            <i class="ri-file-text-fill"></i>
+                                                            <span>Lyrics</span>
+                                                            <span class="action-mode-badge mode-edit">EDIT</span>
+                                                        </a>
+                                                        <% } else { %>
+                                                            <!-- Lyrics Button: NORMAL (No data yet in sections table) -->
+                                                            <a href="/admin/songs/<%= song.song_id || song.id %>/lyrics?mode=insert"
+                                                                class="btn-song-action btn-action-normal"
+                                                                title="Insert Lyrics for <%= song.title %>">
+                                                                <i class="ri-file-text-line"></i>
+                                                                <span>Lyrics</span>
+                                                                <span class="action-mode-badge mode-insert">+
+                                                                    INSERT</span>
+                                                            </a>
+                                                            <% } %>
+
+                                                                <% if (song.chords_count && song.chords_count> 0) { %>
+                                                                    <!-- Chords Button: LIT UP (Data exists in sections table) -->
+                                                                    <a href="/admin/songs/<%= song.song_id || song.id %>/chords?mode=edit"
+                                                                        class="btn-song-action btn-action-lit-chords"
+                                                                        title="Edit Chords for <%= song.title %>">
+                                                                        <span class="lit-pulse-dot dot-purple"></span>
+                                                                        <i class="ri-music-2-fill"></i>
+                                                                        <span>Chords</span>
+                                                                        <span
+                                                                            class="action-mode-badge mode-edit">EDIT</span>
+                                                                    </a>
+                                                                    <% } else { %>
+                                                                        <!-- Chords Button: NORMAL (No data yet in sections table) -->
+                                                                        <a href="/admin/songs/<%= song.song_id || song.id %>/chords?mode=insert"
+                                                                            class="btn-song-action btn-action-normal"
+                                                                            title="Insert Chords for <%= song.title %>">
+                                                                            <i class="ri-music-2-line"></i>
+                                                                            <span>Chords</span>
+                                                                            <span
+                                                                                class="action-mode-badge mode-insert">+
+                                                                                INSERT</span>
+                                                                        </a>
+                                                                        <% } %>
+                                                </div>
+                                            </div>
+                                            <% }); %>
+                                    </div>
+
+                                    <!-- NO SEARCH RESULTS PLACEHOLDER -->
+                                    <div id="noSearchResults" style="display: none; text-align: center; padding: 2.5rem 1rem; background: rgba(15, 23, 42, 0.45); border-radius: 16px; border: 1px dashed rgba(0, 240, 255, 0.25); margin-top: 15px;">
+                                        <i class="ri-search-eye-line" style="font-size: 2.5rem; color: #38bdf8; display: block; margin-bottom: 0.5rem;"></i>
+                                        <p style="font-size: 1.05rem; color: #fff; font-weight: 700; margin-bottom: 4px;">No Matching Songs Found</p>
+                                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">No tracks match your search query for title, artist, BPM, or time signature.</p>
+                                        <button type="button" class="btn-cancel" onclick="clearSongSearch()" style="padding: 8px 18px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;">
+                                            <i class="ri-refresh-line"></i> Clear Search Filter
+                                        </button>
+                                    </div>
+                                    <% } else { %>
+                                        <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+                                            <i class="ri-disc-line"
+                                                style="font-size: 3rem; color: rgba(255,255,255,0.2); display: block; margin-bottom: 0.75rem;"></i>
+                                            <p style="font-size: 1rem; color: #fff; font-weight: 600;">No Songs Found in
+                                                Database</p>
+                                            <p style="font-size: 0.85rem; margin-top: 4px;">Add your first track using
+                                                the form above.</p>
+                                        </div>
+                                        <% } %>
+                            </div>
+                        </div>
+            </main>
+    </div>
+
+    <!-- TEMPO (BPM) WARNING CONFIRMATION MODAL (FOR ADD SONG) -->
+    <div class="modal-overlay" id="bpmWarningModal" onclick="handleBpmModalOverlayClick(event)">
+        <div class="modal-card"
+            style="max-width: 480px; text-align: center; border-color: rgba(245, 158, 11, 0.5); box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(245, 158, 11, 0.25);">
+            <button type="button" class="modal-close-btn" onclick="toggleBpmWarningModal(false)"
+                aria-label="Close modal">
+                <i class="ri-close-line"></i>
+            </button>
+
+            <div
+                style="width: 64px; height: 64px; border-radius: 20px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.5); color: #fbbf24; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 1.25rem; box-shadow: 0 0 25px rgba(245, 158, 11, 0.35);">
+                <i class="ri-alert-fill"></i>
+            </div>
+
+            <h3
+                style="font-family: var(--font-display); font-size: 1.4rem; letter-spacing: 1.5px; color: #fff; margin-bottom: 8px;">
+                TEMPO (BPM) WARNING
+            </h3>
+            <p id="bpmModalMessage"
+                style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.6; margin-bottom: 1.75rem;">
+                The specified tempo is outside the standard live performance range (60 - 180 BPM).
+            </p>
+
+            <div style="display: flex; gap: 12px; justify-content: center;">
+                <button type="button" class="btn-cancel" onclick="cancelBpmWarningAndFocus()"
+                    style="flex: 1; padding: 12px 18px;">
+                    CHANGE BPM
+                </button>
+                <button type="button" class="btn-neon-primary" onclick="proceedBpmSubmission()"
+                    style="flex: 1.2; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 20px rgba(245, 158, 11, 0.45); border: 1px solid rgba(245, 158, 11, 0.6); padding: 12px 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                    <i class="ri-check-line"></i>
+                    <span>ADD ANYWAY</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT SONG DETAILS MODAL -->
+    <div class="modal-overlay" id="editSongModal" onclick="handleEditSongModalOverlayClick(event)">
+        <div class="modal-card"
+            style="max-width: 520px; border-color: rgba(0, 240, 255, 0.4); box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 240, 255, 0.2);">
+            <button type="button" class="modal-close-btn" onclick="toggleEditSongModal(false)" aria-label="Close modal">
+                <i class="ri-close-line"></i>
+            </button>
+
+            <div
+                style="display: flex; align-items: center; gap: 14px; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 1rem;">
+                <div
+                    style="width: 48px; height: 48px; border-radius: 14px; background: rgba(0, 240, 255, 0.12); border: 1px solid rgba(0, 240, 255, 0.4); color: #00f0ff; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 0 15px rgba(0, 240, 255, 0.25);">
+                    <i class="ri-edit-box-line"></i>
+                </div>
+                <div>
+                    <h3
+                        style="font-family: var(--font-display); font-size: 1.3rem; letter-spacing: 1px; color: #fff; margin: 0;">
+                        EDIT SONG DETAILS
+                    </h3>
+                    <span id="editModalSubTitle" style="font-size: 0.82rem; color: #38bdf8; font-weight: 500;">
+                        Modify track title, tempo, key & time signature
+                    </span>
+                </div>
+            </div>
+
+            <form id="editSongForm" method="POST" action="/api/admin/songs/edit/0">
+                <input type="hidden" id="editSongId" name="song_id">
+
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label class="form-label" for="editSongTitle">Song Title</label>
+                    <div class="input-with-icon">
+                        <i class="ri-music-fill input-icon"></i>
+                        <input type="text" id="editSongTitle" name="title" placeholder="Song title..."
+                            class="form-control" required autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label class="form-label" for="editSongArtist">Artist / Composer</label>
+                    <div class="input-with-icon">
+                        <i class="ri-user-star-line input-icon"></i>
+                        <input type="text" id="editSongArtist" name="artist" placeholder="Artist name..."
+                            class="form-control" autocomplete="off">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 1rem;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" for="editSongBpm">Tempo (BPM)</label>
+                        <div class="input-with-icon">
+                            <i class="ri-speed-line input-icon"></i>
+                            <input type="number" id="editSongBpm" name="default_bpm" placeholder="120" min="1" max="400"
+                                class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" for="editSongKey">Key</label>
+                        <div class="input-with-icon">
+                            <i class="ri-key-2-line input-icon"></i>
+                            <input type="text" id="editSongKey" name="default_key" placeholder="C" class="form-control"
+                                required>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" for="editSongMeter">Time Sig.</label>
+                        <div class="input-with-icon">
+                            <i class="ri-time-line input-icon"></i>
+                            <input type="text" id="editSongMeter" name="time_signature" placeholder="4/4"
+                                list="editMeterPresets" class="form-control" required
+                                oninput="sanitizeMeterInput(this)"
+                                pattern="^[0-9]{1,2}\/[0-9]{1,2}$"
+                                title="Time Signature must only contain numbers and a single / (e.g. 4/4, 3/4, 6/8)">
+                            <datalist id="editMeterPresets">
+                                <option value="4/4">
+                                <option value="3/4">
+                                <option value="6/8">
+                                <option value="2/4">
+                                <option value="12/8">
+                                <option value="5/4">
+                                <option value="7/8">
+                            </datalist>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic BPM Warning in Edit Modal -->
+                <div id="editBpmWarningMessage" class="bpm-warning-banner"
+                    style="display: none; width: 100%; margin-bottom: 1.25rem;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <i class="ri-alert-fill bpm-warning-icon"></i>
+                        <span id="editBpmWarningText"></span>
+                    </div>
+                </div>
+
+                <div
+                    style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 1.25rem; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 1rem;">
+                    <button type="button" class="btn-cancel" onclick="toggleEditSongModal(false)"
+                        style="padding: 11px 20px;">
+                        CANCEL
+                    </button>
+                    <button type="submit" class="btn-neon-primary" id="btnSubmitSongEdit" style="padding: 11px 24px;">
+                        <i class="ri-check-line"></i>
+                        <span>SAVE CHANGES</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            // --- ADD SONG FORM BPM VALIDATION ---
+            const songBpmInput = document.getElementById('songBpm');
+            const bpmWarningMessage = document.getElementById('bpmWarningMessage');
+            const bpmWarningText = document.getElementById('bpmWarningText');
+            const addSongForm = document.getElementById('addSongForm');
+            let bpmConfirmed = false;
+
+            function checkBpmWarning() {
+                if (!songBpmInput || !bpmWarningMessage || !bpmWarningText) return;
+                const bpm = parseInt(songBpmInput.value);
+                if (isNaN(bpm)) {
+                    bpmWarningMessage.style.display = 'none';
+                    songBpmInput.classList.remove('input-warning-glow');
+                    return;
+                }
+
+                if (bpm < 60) {
+                    bpmWarningText.innerHTML = `<strong>Warning:</strong> Low Tempo (${bpm} BPM). BPM is less than 60. Most live tracks are at least 60 BPM.`;
+                    bpmWarningMessage.style.display = 'block';
+                    songBpmInput.classList.add('input-warning-glow');
+                } else if (bpm > 180) {
+                    bpmWarningText.innerHTML = `<strong>Warning:</strong> High Tempo (${bpm} BPM). BPM is greater than 180. Please double check if this tempo is correct.`;
+                    bpmWarningMessage.style.display = 'block';
+                    songBpmInput.classList.add('input-warning-glow');
+                } else {
+                    bpmWarningMessage.style.display = 'none';
+                    songBpmInput.classList.remove('input-warning-glow');
+                }
+            }
+
+            if (songBpmInput) {
+                songBpmInput.addEventListener('input', checkBpmWarning);
+                songBpmInput.addEventListener('change', checkBpmWarning);
+                checkBpmWarning();
+            }
+
+            if (addSongForm) {
+                addSongForm.addEventListener('submit', function (e) {
+                    if (bpmConfirmed) {
+                        bpmConfirmed = false;
+                        return true;
+                    }
+
+                    const bpm = parseInt(songBpmInput.value);
+                    if (!isNaN(bpm) && (bpm < 60 || bpm > 180)) {
+                        e.preventDefault();
+                        const modalMsg = bpm < 60
+                            ? `BPM is below 60 (${bpm} BPM). This tempo is unusually slow for live stage performance. Are you sure you want to add this song with this tempo?`
+                            : `BPM is above 180 (${bpm} BPM). This tempo is unusually fast for live stage performance. Are you sure you want to add this song with this tempo?`;
+                        const msgEl = document.getElementById('bpmModalMessage');
+                        if (msgEl) msgEl.textContent = modalMsg;
+                        toggleBpmWarningModal(true);
+                    }
+                });
+            }
+
+            window.toggleBpmWarningModal = function (show) {
+                const modal = document.getElementById('bpmWarningModal');
+                if (modal) {
+                    if (show) {
+                        modal.classList.add('active');
+                        modal.classList.add('modal-open');
+                    } else {
+                        modal.classList.remove('active');
+                        modal.classList.remove('modal-open');
+                    }
+                }
+            };
+
+            window.handleBpmModalOverlayClick = function (e) {
+                if (e.target === document.getElementById('bpmWarningModal')) {
+                    toggleBpmWarningModal(false);
+                }
+            };
+
+            window.cancelBpmWarningAndFocus = function () {
+                toggleBpmWarningModal(false);
+                if (songBpmInput) {
+                    songBpmInput.focus();
+                    songBpmInput.select();
+                }
+            };
+
+            window.proceedBpmSubmission = function () {
+                bpmConfirmed = true;
+                toggleBpmWarningModal(false);
+                if (addSongForm) addSongForm.submit();
+            };
+
+            // --- EDIT SONG DETAILS MODAL LOGIC ---
+            const editSongBpmInput = document.getElementById('editSongBpm');
+            const editBpmWarningMessage = document.getElementById('editBpmWarningMessage');
+            const editBpmWarningText = document.getElementById('editBpmWarningText');
+            const editSongForm = document.getElementById('editSongForm');
+
+            function checkEditBpmWarning() {
+                if (!editSongBpmInput || !editBpmWarningMessage || !editBpmWarningText) return;
+                const bpm = parseInt(editSongBpmInput.value);
+                if (isNaN(bpm)) {
+                    editBpmWarningMessage.style.display = 'none';
+                    editSongBpmInput.classList.remove('input-warning-glow');
+                    return;
+                }
+
+                if (bpm < 60) {
+                    editBpmWarningText.innerHTML = `<strong>Warning:</strong> Low Tempo (${bpm} BPM). BPM is less than 60.`;
+                    editBpmWarningMessage.style.display = 'block';
+                    editSongBpmInput.classList.add('input-warning-glow');
+                } else if (bpm > 180) {
+                    editBpmWarningText.innerHTML = `<strong>Warning:</strong> High Tempo (${bpm} BPM). BPM is greater than 180.`;
+                    editBpmWarningMessage.style.display = 'block';
+                    editSongBpmInput.classList.add('input-warning-glow');
+                } else {
+                    editBpmWarningMessage.style.display = 'none';
+                    editSongBpmInput.classList.remove('input-warning-glow');
+                }
+            }
+
+            if (editSongBpmInput) {
+                editSongBpmInput.addEventListener('input', checkEditBpmWarning);
+                editSongBpmInput.addEventListener('change', checkEditBpmWarning);
+            }
+
+            window.handleEditSongClick = function (btn) {
+                if (!btn) return;
+                const songData = {
+                    id: btn.getAttribute('data-id'),
+                    title: btn.getAttribute('data-title'),
+                    artist: btn.getAttribute('data-artist') || '',
+                    bpm: btn.getAttribute('data-bpm') || 120,
+                    key: btn.getAttribute('data-key') || 'C',
+                    time_signature: btn.getAttribute('data-meter') || '4/4'
+                };
+                openEditSongModal(songData);
+            };
+
+            window.openEditSongModal = function (songData) {
+                if (!songData) return;
+                const editIdField = document.getElementById('editSongId');
+                const editTitleField = document.getElementById('editSongTitle');
+                const editArtistField = document.getElementById('editSongArtist');
+                const editBpmField = document.getElementById('editSongBpm');
+                const editKeyField = document.getElementById('editSongKey');
+                const editMeterField = document.getElementById('editSongMeter');
+                const editForm = document.getElementById('editSongForm');
+
+                if (editIdField) editIdField.value = songData.id;
+                if (editTitleField) editTitleField.value = songData.title || '';
+                if (editArtistField) editArtistField.value = songData.artist || '';
+                if (editBpmField) editBpmField.value = songData.bpm || 120;
+                if (editKeyField) editKeyField.value = songData.key || 'C';
+                if (editMeterField) editMeterField.value = songData.time_signature || '4/4';
+                if (editForm) editForm.action = '/api/admin/songs/edit/' + songData.id;
+
+                const sub = document.getElementById('editModalSubTitle');
+                if (sub) {
+                    sub.innerHTML = `Track ID #${songData.id} &bull; <span style="color: #fff; font-weight: 700;">${songData.title || ''}</span>`;
+                }
+
+                checkEditBpmWarning();
+                toggleEditSongModal(true);
+            };
+
+            window.toggleEditSongModal = function (show) {
+                const modal = document.getElementById('editSongModal');
+                if (modal) {
+                    if (show) {
+                        modal.classList.add('active');
+                        modal.classList.add('modal-open');
+                    } else {
+                        modal.classList.remove('active');
+                        modal.classList.remove('modal-open');
+                    }
+                }
+            };
+
+            window.handleEditSongModalOverlayClick = function (e) {
+                if (e.target === document.getElementById('editSongModal')) {
+                    toggleEditSongModal(false);
+                }
+            };
+
+            // --- TIME SIGNATURE SANITIZER & VALIDATION ---
+            window.sanitizeMeterInput = function (el) {
+                if (!el) return;
+                // Allow ONLY digits 0-9 and a single forward slash /
+                let val = el.value.replace(/[^0-9/]/g, '');
+                const firstSlash = val.indexOf('/');
+                if (firstSlash !== -1) {
+                    val = val.substring(0, firstSlash + 1) + val.substring(firstSlash + 1).replace(/\//g, '');
+                }
+                el.value = val;
+            };
+
+            function isValidTimeSignature(val) {
+                return /^[0-9]{1,2}\/[0-9]{1,2}$/.test((val || '').trim());
+            }
+
+            // --- REAL-TIME SONG CARD SEARCH & FILTER ---
+            window.filterSongCards = function (query) {
+                const q = (query || '').trim().toLowerCase();
+                const clearBtn = document.getElementById('clearSongSearchBtn');
+                if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
+
+                const cards = document.querySelectorAll('.song-card');
+                let matchCount = 0;
+
+                cards.forEach(card => {
+                    const title = card.getAttribute('data-title') || '';
+                    const artist = card.getAttribute('data-artist') || '';
+                    const bpm = card.getAttribute('data-bpm') || '';
+                    const key = card.getAttribute('data-key') || '';
+                    const meter = card.getAttribute('data-meter') || '';
+
+                    // Match against title, artist, bpm, key, or time signature
+                    const isMatch = !q ||
+                        title.includes(q) ||
+                        artist.includes(q) ||
+                        bpm.includes(q) ||
+                        key.includes(q) ||
+                        meter.includes(q);
+
+                    if (isMatch) {
+                        card.style.display = '';
+                        matchCount++;
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+
+                const countText = document.getElementById('filterCountText');
+                if (countText) {
+                    countText.innerText = q ? `${matchCount} of ${cards.length} Found` : `${cards.length} Tracks`;
+                }
+
+                const noRes = document.getElementById('noSearchResults');
+                if (noRes) {
+                    noRes.style.display = (matchCount === 0 && cards.length > 0) ? 'block' : 'none';
+                }
+            };
+
+            window.clearSongSearch = function () {
+                const input = document.getElementById('songSearchInput');
+                if (input) {
+                    input.value = '';
+                    filterSongCards('');
+                    input.focus();
+                }
+            };
+
+            // Form validation on submit for Add Song Form
+            if (addSongForm) {
+                addSongForm.addEventListener('submit', function (e) {
+                    const meterInput = document.getElementById('songMeter');
+                    if (meterInput && !isValidTimeSignature(meterInput.value)) {
+                        e.preventDefault();
+                        alert('Please enter a valid Time Signature (e.g. 4/4, 3/4, 6/8). Only numbers and a single / are allowed.');
+                        meterInput.focus();
+                        return false;
+                    }
+                });
+            }
+
+            // Form validation on submit for Edit Song Form
+            if (editSongForm) {
+                editSongForm.addEventListener('submit', function (e) {
+                    const meterInput = document.getElementById('editSongMeter');
+                    if (meterInput && !isValidTimeSignature(meterInput.value)) {
+                        e.preventDefault();
+                        alert('Please enter a valid Time Signature (e.g. 4/4, 3/4, 6/8). Only numbers and a single / are allowed.');
+                        meterInput.focus();
+                        return false;
+                    }
+                });
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    toggleEditSongModal(false);
+                    toggleBpmWarningModal(false);
+                }
+            });
+        })();
+    </script>
+
+    <%- include('partials/footer', { isAdminPage: true }) %>

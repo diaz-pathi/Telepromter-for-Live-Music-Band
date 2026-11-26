@@ -1,0 +1,193 @@
+<%- include('partials/header', { pageTitle: (memberName || role) + ' - Stage Sessions Dashboard', hideTopNav: true }) %>
+
+<%
+    const meta = getRoleMeta(role);
+    const displayPlayerName = (typeof memberName !== 'undefined' && memberName) ? memberName : role;
+%>
+
+<!-- Player Dashboard Top Bar -->
+<header class="site-nav player-dashboard-topbar">
+    <div class="player-topbar-brand">
+        <div class="player-topbar-icon">
+            <i class="<%= meta.icon %>"></i>
+        </div>
+        <div class="player-topbar-info">
+            <h1 class="player-topbar-greeting">Hi <%= displayPlayerName %></h1>
+            <div class="player-topbar-role">
+                <i class="ri-sound-module-line" style="color: #c084fc;"></i>
+                <strong style="color: #e2e8f0;"><%= role %></strong>
+                <span style="color: rgba(255,255,255,0.2);">•</span>
+                <span><%= meta.defaultDesc || 'Stage Performer' %></span>
+            </div>
+        </div>
+    </div>
+
+    <nav class="nav-actions player-topbar-actions">
+        <a href="/" class="btn-nav-switch" title="Switch Band Member Profile">
+            <i class="ri-user-shared-line"></i>
+            <span>Switch Profile</span>
+        </a>
+
+        <!-- Wi-Fi & Device Connection Details Button -->
+        <button type="button" class="btn-nav-wifi" onclick="openNetworkConnectModal()" title="Wi-Fi Router & Device Access Links">
+            <i class="ri-wifi-line"></i>
+            <span>WI-FI CONNECT</span>
+        </button>
+
+        <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
+            <a href="/admin" class="btn-nav-admin">
+                <i class="ri-dashboard-3-line"></i>
+                <span>ADMIN CONSOLE</span>
+            </a>
+            <button type="button" class="btn-nav-logout" onclick="toggleLogoutModal(true)" title="Sign Out" style="width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; border-radius: 50%; cursor: pointer;">
+                <i class="ri-logout-box-r-line"></i>
+            </button>
+        <% } else { %>
+            <button type="button" class="btn-nav-admin" id="openAdminModalBtn" onclick="toggleAdminModal(true)" <%- (typeof hasAdmin !== 'undefined' && !hasAdmin) ? 'style="border-color: #f59e0b; color: #fbbf24; box-shadow: 0 0 15px rgba(245, 158, 11, 0.3);"' : '' %>>
+                <i class="<%= (typeof hasAdmin !== 'undefined' && !hasAdmin) ? 'ri-user-add-line' : 'ri-shield-keyhole-line' %>"></i>
+                <span><%= (typeof hasAdmin !== 'undefined' && !hasAdmin) ? 'SETUP ADMIN' : 'ADMIN LOGIN' %></span>
+            </button>
+        <% } %>
+    </nav>
+</header>
+
+<main class="main-stage player-dashboard-main">
+
+    <!-- Top Visualizer Bars -->
+    <div class="visualizer-bars" aria-hidden="true" style="margin: 0 auto 1.5rem auto;">
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+    </div>
+
+    <!-- Section Header -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.85rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <i class="ri-play-list-2-line" style="color: #00f0ff; font-size: 1.25rem;"></i>
+                <h2 style="font-family: var(--font-display); font-size: 1.25rem; color: #fff; margin: 0; letter-spacing: 1px;">
+                    STAGE SESSIONS & GIGS
+                </h2>
+                <span style="font-size: 0.75rem; background: rgba(0, 240, 255, 0.12); border: 1px solid rgba(0, 240, 255, 0.35); color: #00f0ff; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-family: monospace;">
+                    <%= sessions.length %> <%= sessions.length === 1 ? 'SESSION' : 'SESSIONS' %>
+                </span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin: 6px 0 0 0;">
+                Click any session below to launch the live teleprompter & chord monitor.
+            </p>
+        </div>
+    </div>
+
+    <!-- SESSIONS GRID -->
+    <% if (sessions && sessions.length > 0) { %>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.25rem;">
+            <% sessions.forEach(function(s) { 
+                const status = (s.status || 'UPCOMING').toUpperCase();
+                let statusBg = 'rgba(56, 189, 248, 0.12)';
+                let statusBorder = 'rgba(56, 189, 248, 0.4)';
+                let statusColor = '#38bdf8';
+                let statusDot = '#38bdf8';
+
+                if (status === 'ACTIVE') {
+                    statusBg = 'rgba(16, 185, 129, 0.18)';
+                    statusBorder = 'rgba(16, 185, 129, 0.55)';
+                    statusColor = '#34d399';
+                    statusDot = '#10b981';
+                } else if (status === 'REHEARSAL') {
+                    statusBg = 'rgba(245, 158, 11, 0.16)';
+                    statusBorder = 'rgba(245, 158, 11, 0.5)';
+                    statusColor = '#fbbf24';
+                    statusDot = '#f59e0b';
+                } else if (status === 'ARCHIVED' || status === 'COMPLETED') {
+                    statusBg = 'rgba(148, 163, 184, 0.1)';
+                    statusBorder = 'rgba(148, 163, 184, 0.3)';
+                    statusColor = '#94a3b8';
+                    statusDot = '#64748b';
+                }
+
+                const playerParam = member ? member.member_id : role;
+            %>
+                <a href="/player/<%= playerParam %>/session/<%= s.session_id %>" class="player-session-card" style="display: block; background: rgba(14, 21, 40, 0.82); border: 1px solid rgba(51, 65, 85, 0.6); border-radius: 18px; padding: 1.5rem; text-decoration: none; color: inherit; transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden;">
+                    
+                    <!-- Status Tag -->
+                    <div style="display: flex; justify-content: flex-start; align-items: center; margin-bottom: 0.9rem;">
+                        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; background: <%= statusBg %>; border: 1px solid <%= statusBorder %>; color: <%= statusColor %>; padding: 3px 9px; border-radius: 9999px; font-weight: 700; text-transform: uppercase;">
+                            <span style="width: 6px; height: 6px; border-radius: 50%; background: <%= statusDot %>; display: inline-block;"></span>
+                            <%= status %>
+                        </span>
+                    </div>
+
+                    <!-- Session Title -->
+                    <h3 style="font-family: var(--font-display); font-size: 1.2rem; color: #ffffff; margin: 0 0 10px 0; line-height: 1.35; letter-spacing: 0.5px;">
+                        <%= s.session_name %>
+                    </h3>
+
+                    <!-- Meta Tags (Venue & Date) -->
+                    <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 1.25rem; font-size: 0.82rem; color: var(--text-muted);">
+                        <div style="display: inline-flex; align-items: center; gap: 6px;">
+                            <i class="ri-map-pin-2-line" style="color: #38bdf8; font-size: 0.95rem;"></i>
+                            <span style="color: #cbd5e1;"><%= s.venue || 'Main Stage' %></span>
+                        </div>
+                        <% if (s.event_date) { %>
+                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                <i class="ri-calendar-line" style="color: #fbbf24; font-size: 0.95rem;"></i>
+                                <span style="color: #cbd5e1;">
+                                    <%= new Date(s.event_date).toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) %>
+                                </span>
+                            </div>
+                        <% } %>
+                    </div>
+
+                    <!-- Repertoire Setlists Count -->
+                    <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; margin-bottom: 1.25rem; font-size: 0.78rem; color: #94a3b8;">
+                        <span style="display: inline-flex; align-items: center; gap: 6px;">
+                            <i class="ri-play-list-2-line" style="color: #c084fc;"></i>
+                            <strong style="color: #fff;"><%= s.setlists_count || 0 %></strong> <%= (s.setlists_count === 1) ? 'Setlist' : 'Setlists' %>
+                        </span>
+                    </div>
+
+                    <!-- Call To Action Button -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.85rem; font-weight: 700; color: #00f0ff; letter-spacing: 0.5px;">
+                        <span style="display: inline-flex; align-items: center; gap: 6px;">
+                            <i class="ri-broadcast-line" style="font-size: 1.1rem;"></i>
+                            <span>ENTER TELEPROMPTER</span>
+                        </span>
+                        <i class="ri-arrow-right-line" style="font-size: 1.15rem; transition: transform 0.2s ease;"></i>
+                    </div>
+                </a>
+            <% }); %>
+        </div>
+    <% } else { %>
+        <!-- Empty State -->
+        <div style="text-align: center; padding: 4rem 1.5rem; background: rgba(14, 21, 40, 0.6); border: 1px dashed rgba(51, 65, 85, 0.7); border-radius: 20px;">
+            <i class="ri-calendar-event-line" style="font-size: 3.5rem; color: rgba(0, 240, 255, 0.35); display: block; margin-bottom: 1rem;"></i>
+            <h3 style="color: #fff; font-size: 1.3rem; margin-bottom: 6px;">No Stage Sessions Scheduled Yet</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 480px; margin: 0 auto 1.5rem auto;">
+                There are currently no live sessions or rehearsal gigs created in the database. Please contact the Stage Director or Admin to set up a session.
+            </p>
+            <a href="/" class="btn-neon-primary" style="background: rgba(0, 240, 255, 0.15); border: 1px solid rgba(0, 240, 255, 0.4); color: #00f0ff; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px;">
+                <i class="ri-arrow-left-line"></i>
+                <span>Return to Home</span>
+            </a>
+        </div>
+    <% } %>
+
+</main>
+
+<style>
+.player-session-card:hover {
+    transform: translateY(-4px);
+    background: rgba(18, 28, 54, 0.95) !important;
+    border-color: rgba(0, 240, 255, 0.5) !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 240, 255, 0.18) !important;
+}
+.player-session-card:hover .ri-arrow-right-line {
+    transform: translateX(5px);
+}
+</style>
+
+<%- include('partials/footer') %>

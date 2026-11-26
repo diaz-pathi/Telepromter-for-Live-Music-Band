@@ -1,0 +1,300 @@
+<%- include('partials/header', { pageTitle: 'Admin Dashboard - Neon Vibes Stage Control', isAdminPage: true }) %>
+
+<div class="admin-wrapper">
+    <!-- Admin Portal Sidebar (Full height, flush to left edge, no outer borders) -->
+    <%- include('partials/admin-sidebar', { activeTab: 'dashboard' }) %>
+
+    <!-- Main Content Area -->
+    <main class="admin-main">
+        <!-- Top Action Bar with Admin Username & Logout in Right Corner -->
+        <div class="admin-topbar">
+            <div class="admin-topbar-left">
+                <button type="button" class="admin-mobile-toggle" onclick="toggleAdminSidebar(true)">
+                    <i class="ri-menu-2-line"></i>
+                    <span>MENU</span>
+                </button>
+                <div class="admin-page-breadcrumb">
+                    <span style="color: var(--text-dim);">STAGE MASTER CONTROL</span>
+                    <i class="ri-arrow-right-s-line" style="color: var(--text-dim); font-size: 0.85rem;"></i>
+                    <span style="color: #00f0ff; font-weight: 700;">DASHBOARD</span>
+                </div>
+            </div>
+
+            <!-- Right Corner: Wi-Fi Connect, Admin Username & Logout -->
+            <div class="admin-topbar-right">
+                <!-- Wi-Fi & Device Connection Details Button -->
+                <button type="button" class="btn-topbar-wifi" onclick="openNetworkConnectModal()" title="Wi-Fi Router & Device Access Links">
+                    <i class="ri-wifi-line"></i>
+                    <span>WI-FI CONNECT</span>
+                </button>
+
+                <!-- Logged Admin User Badge -->
+                <div class="admin-user-tag">
+                    <div class="admin-user-avatar">
+                        <i class="ri-user-star-fill"></i>
+                    </div>
+                    <div class="admin-user-meta">
+                        <span class="admin-user-username">
+                            <%= (typeof adminUser !== 'undefined' && adminUser) ? adminUser : ((typeof adminName !== 'undefined' && adminName) ? adminName : 'Admin') %>
+                        </span>
+                        <span class="admin-user-role-label">
+                            <span class="live-dot" style="width: 5px; height: 5px; display: inline-block;"></span> ADMIN
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Logout Button (Icon only) -->
+                <button type="button" class="btn-topbar-logout" onclick="toggleLogoutModal(true)" title="Sign Out of Admin Console" style="width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; border-radius: 50%;">
+                    <i class="ri-logout-box-r-line"></i>
+                </button>
+            </div>
+        </div>
+
+        <% if (typeof success !== 'undefined' && success) { %>
+            <div class="alert-success-banner" id="successBanner">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="ri-checkbox-circle-fill"></i>
+                    <span><%= success %></span>
+                </div>
+                <button type="button" onclick="document.getElementById('successBanner').remove()">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+        <% } %>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+            <div class="auth-alert-error" id="errorBanner">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="ri-error-warning-line"></i>
+                    <span><%= error %></span>
+                </div>
+                <button type="button" onclick="document.getElementById('errorBanner').remove()">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+        <% } %>
+
+        <% if (typeof isMidiConfigured !== 'undefined' && !isMidiConfigured) { %>
+            <div class="admin-midi-alert-banner">
+                <div class="admin-midi-alert-left">
+                    <i class="ri-alert-fill pulse-amber"></i>
+                    <div>
+                        <div class="admin-midi-alert-title">MIDI PORTS NOT CONFIGURED</div>
+                        <div class="admin-midi-alert-desc">
+                            <%= (typeof midiWarningMessage !== 'undefined' && midiWarningMessage) ? midiWarningMessage : 'MIDI IN & OUT ports must be configured to sync with Ableton Live.' %>
+                        </div>
+                    </div>
+                </div>
+                <a href="/admin/settings" class="btn-admin-midi-configure">
+                    <i class="ri-settings-4-line"></i> CONFIGURE MIDI PORTS
+                </a>
+            </div>
+        <% } %>
+
+        <!-- Section Title & Subtitle Banner -->
+        <div class="admin-header-banner">
+            <% 
+                let rawName = (typeof adminName !== 'undefined' && adminName) ? adminName : ((typeof adminUser !== 'undefined' && adminUser) ? adminUser : 'Admin');
+                let nameParts = rawName.trim().split(/[\s_]+/).filter(Boolean);
+                let formattedParts = nameParts.slice(0, 2).map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase());
+                let greetingName = formattedParts.join(' ');
+            %>
+            <h1 class="admin-title">Hi <%= greetingName %></h1>
+            <p class="admin-subtitle">Live system metrics, MIDI cues broadcast & real-time stage monitoring.</p>
+        </div>
+
+        <!-- 4 REQUIRED METRIC CARDS: Players Count, Sessions Count, Songs Count, Set Lists Count -->
+        <div class="admin-metrics-grid">
+            <!-- Card 1: Players Count -->
+            <a href="/admin/players" class="metric-card metric-players">
+                <div class="metric-card-top">
+                    <span class="metric-label">TOTAL PLAYERS</span>
+                    <div class="metric-icon-box">
+                        <i class="ri-team-line"></i>
+                    </div>
+                </div>
+                <div class="metric-value">
+                    <%= (typeof memberCount !== 'undefined') ? memberCount : ((typeof bandMembers !== 'undefined') ? bandMembers.length : 0) %>
+                </div>
+                <div class="metric-card-bottom">
+                    <span class="metric-status-text">
+                        <i class="ri-user-smile-line"></i> Band Roster
+                    </span>
+                    <span class="metric-arrow-link">Manage <i class="ri-arrow-right-line"></i></span>
+                </div>
+            </a>
+
+            <!-- Card 2: Sessions Count -->
+            <a href="/admin/sessions" class="metric-card metric-sessions">
+                <div class="metric-card-top">
+                    <span class="metric-label">TOTAL SESSIONS</span>
+                    <div class="metric-icon-box">
+                        <i class="ri-calendar-event-line"></i>
+                    </div>
+                </div>
+                <div class="metric-value">
+                    <%= (typeof sessionCount !== 'undefined') ? sessionCount : 0 %>
+                </div>
+                <div class="metric-card-bottom">
+                    <span class="metric-status-text">
+                        <i class="ri-calendar-check-line"></i> Gigs & Practices
+                    </span>
+                    <span class="metric-arrow-link">Manage <i class="ri-arrow-right-line"></i></span>
+                </div>
+            </a>
+
+            <!-- Card 3: Songs Count -->
+            <a href="/admin/songs" class="metric-card metric-songs">
+                <div class="metric-card-top">
+                    <span class="metric-label">SONGS DATABASE</span>
+                    <div class="metric-icon-box">
+                        <i class="ri-music-2-line"></i>
+                    </div>
+                </div>
+                <div class="metric-value">
+                    <%= (typeof songCount !== 'undefined') ? songCount : ((typeof songs !== 'undefined') ? songs.length : 0) %>
+                </div>
+                <div class="metric-card-bottom">
+                    <span class="metric-status-text">
+                        <i class="ri-disc-line"></i> Repertoire Tracks
+                    </span>
+                    <span class="metric-arrow-link">Manage <i class="ri-arrow-right-line"></i></span>
+                </div>
+            </a>
+
+            <!-- Card 4: Set Lists Count -->
+            <a href="/admin/setlists" class="metric-card metric-setlists">
+                <div class="metric-card-top">
+                    <span class="metric-label">SET LISTS</span>
+                    <div class="metric-icon-box">
+                        <i class="ri-play-list-2-line"></i>
+                    </div>
+                </div>
+                <div class="metric-value">
+                    <%= (typeof setlistCount !== 'undefined') ? setlistCount : 0 %>
+                </div>
+                <div class="metric-card-bottom">
+                    <span class="metric-status-text">
+                        <i class="ri-list-check-2"></i> Curated Sets
+                    </span>
+                    <span class="metric-arrow-link">Manage <i class="ri-arrow-right-line"></i></span>
+                </div>
+            </a>
+        </div>
+
+        <!-- Dashboard Grid: Live Stage Broadcast & Band Teleprompters -->
+        <div class="dashboard-grid" style="margin-top: 0; max-width: 100%;">
+            <!-- Widget 1: Live Stage Announcement / Alert to All Players -->
+            <div class="dash-widget" style="grid-column: 1 / -1; border-color: rgba(0, 240, 255, 0.35); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 25px rgba(0, 240, 255, 0.08);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.75rem;">
+                    <div class="dash-widget-title" style="border: none; padding: 0; margin: 0;">
+                        <i class="ri-broadcast-fill" style="color: #00f0ff;"></i>
+                        <span>LIVE STAGE ANNOUNCEMENT TO ALL PLAYERS</span>
+                    </div>
+                </div>
+
+                <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 1.1rem; line-height: 1.5;">
+                    Broadcast instant real-time modal cues & director alerts to all active band members' stage monitors. The alert will pop up on every player's screen and dismiss once they click the acknowledge button.
+                </p>
+
+                <!-- Quick Preset Cues -->
+                <div style="margin-bottom: 1rem;">
+                    <span style="font-family: var(--font-sub); font-size: 0.74rem; font-weight: 700; color: #64748b; letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 8px;">
+                        QUICK STAGE PRESET CUES:
+                    </span>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        <button type="button" class="preset-pill-btn" onclick="setBroadcastPreset('NEXT SONG IN 2 MINUTES! GET READY', 'urgent')">
+                            <i class="ri-music-2-line"></i> NEXT SONG IN 2 MINS
+                        </button>
+                        <button type="button" class="preset-pill-btn" onclick="setBroadcastPreset('5 MINUTE BREAK! STAND BY ON STAGE', 'info')">
+                            <i class="ri-pause-circle-line"></i> 5 MIN BREAK
+                        </button>
+                        <button type="button" class="preset-pill-btn" onclick="setBroadcastPreset('CHECK SOUND / IN-EAR MONITORS', 'warning')">
+                            <i class="ri-headphone-line"></i> CHECK IN-EAR MONITOR
+                        </button>
+                        <button type="button" class="preset-pill-btn" onclick="setBroadcastPreset('STANDBY FOR COUNT-IN (1 - 2 - 3 - 4)', 'urgent')">
+                            <i class="ri-timer-line"></i> STANDBY FOR COUNT-IN
+                        </button>
+                        <button type="button" class="preset-pill-btn" onclick="setBroadcastPreset('GUITAR SOLO COMING UP NEXT!', 'info')">
+                            <i class="ri-fire-line"></i> SOLO SECTION
+                        </button>
+                        <button type="button" class="preset-pill-btn" onclick="setBroadcastPreset('MUTE ALL INSTRUMENTS - PAUSE', 'warning')">
+                            <i class="ri-volume-mute-line"></i> MUTE INSTRUMENTS
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Custom Broadcast Input Grid -->
+                <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch;">
+                    <div style="flex: 3; min-width: 260px; position: relative;">
+                        <div class="input-with-icon" style="height: 100%;">
+                            <i class="ri-message-3-line input-icon" style="color: #00f0ff;"></i>
+                            <input type="text" id="broadcastMessageInput" 
+                                   placeholder="Type live announcement for all players... (e.g. Next Song: Sandakada Pahana in D Major)" 
+                                   class="form-control" 
+                                   style="height: 48px; font-size: 0.95rem; border-color: rgba(0, 240, 255, 0.4); background: rgba(15, 23, 42, 0.9);"
+                                   autocomplete="off"
+                                   onkeydown="if(event.key === 'Enter') broadcastLiveStageAlert();">
+                        </div>
+                    </div>
+
+                    <div style="flex: 1; min-width: 140px;">
+                        <select id="broadcastAlertType" class="form-control" style="height: 48px; font-size: 0.88rem; font-weight: 600; background: rgba(15, 23, 42, 0.9); border-color: rgba(51, 65, 85, 0.8);">
+                            <option value="info">🔵 NORMAL (Info)</option>
+                            <option value="warning">🟡 NOTICE (Warning)</option>
+                            <option value="urgent">🔴 URGENT (Critical)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <button type="button" class="btn-neon-primary" id="btnBroadcastAlert" onclick="broadcastLiveStageAlert()" style="height: 48px; padding: 0 22px; white-space: nowrap; font-size: 0.88rem;">
+                            <i class="ri-broadcast-line"></i>
+                            <span>BROADCAST TO ALL MONITORS</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Feedback status area -->
+                <div id="broadcastStatusFeedback" style="font-size: 0.84rem; margin-top: 10px; min-height: 20px; transition: all 0.25s ease;"></div>
+            </div>
+
+            <!-- Widget 2: Launch Player Monitors -->
+            <div class="dash-widget" style="grid-column: 1 / -1;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.5rem;">
+                    <div class="dash-widget-title" style="border: none; padding: 0; margin: 0;">
+                        <i class="ri-macbook-line"></i>
+                        <span>BAND TELEPROMPTER LAUNCHPAD</span>
+                    </div>
+                    <a href="/admin/players" style="font-size: 0.82rem; color: #00f0ff; text-decoration: none; display: flex; align-items: center; gap: 4px;">
+                        <span>Manage Players</span>
+                        <i class="ri-arrow-right-s-line"></i>
+                    </a>
+                </div>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                    Open live stage teleprompter screens for active band members in new tabs:
+                </p>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <% if (typeof bandMembers !== 'undefined' && bandMembers.length > 0) { %>
+                        <% bandMembers.forEach(function(member) { 
+                            const meta = getRoleMeta(member.instrument_role);
+                        %>
+                            <a href="/player/<%= member.member_id %>" target="_blank" class="role-card <%= meta.colorClass %>" style="padding: 8px 14px; text-decoration: none;">
+                                <i class="<%= meta.icon %>" style="font-size: 1.1rem;"></i>
+                                <div>
+                                    <span style="font-size: 0.9rem; font-weight: 600; display: block;"><%= member.instrument_role %></span>
+                                    <% if (member.member_name && member.member_name !== member.instrument_role) { %>
+                                        <span style="font-size: 0.72rem; color: var(--text-muted); display: block;"><%= member.member_name %></span>
+                                    <% } %>
+                                </div>
+                            </a>
+                        <% }); %>
+                    <% } else { %>
+                        <p style="color: var(--text-muted); font-size: 0.85rem;">No members in database. <a href="/admin/players" style="color: #00f0ff;">Add players here</a>.</p>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<%- include('partials/footer', { isAdminPage: true }) %>

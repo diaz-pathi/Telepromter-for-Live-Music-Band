@@ -1,0 +1,62 @@
+<%- include('partials/header') %>
+
+<main class="main-stage">
+
+    <!-- Main Title -->
+    <h1 class="stage-title">NEON VIBES</h1>
+
+    <!-- Equalizer Visualizer Bars -->
+    <div class="visualizer-bars" aria-hidden="true">
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+    </div>
+
+    <!-- Instruction Subtitle -->
+    <p class="stage-subtitle">SELECT YOUR BAND MEMBER ROLE TO ACCESS PLAYBACK</p>
+
+    <!-- Main Access Card -->
+    <div class="access-card">
+        <div class="access-header">
+            <div class="access-title-wrap">
+                <span class="access-header-icon">
+                    <i class="ri-user-star-line"></i>
+                </span>
+                <h2 class="access-title">BAND MEMBER ACCESS</h2>
+            </div>
+            <p class="access-desc">Choose your instrument profile</p>
+        </div>
+
+        <div class="roles-grid">
+            <% if (typeof bandMembers !== 'undefined' && bandMembers.length > 0) { %>
+                <% bandMembers.forEach(function(member) { 
+                    const meta = getRoleMeta(member.instrument_role);
+                %>
+                    <a href="/player/<%= member.member_id %>" class="role-card <%= meta.colorClass %>" data-role="<%= meta.slug %>" data-id="<%= member.member_id %>">
+                        <div class="role-icon-box">
+                            <i class="<%= meta.icon %>"></i>
+                        </div>
+                        <div class="role-info">
+                            <span class="role-title"><%= member.instrument_role %></span>
+                            <% if (member.member_name) { %>
+                                <span class="role-desc"><%= member.member_name %></span>
+                            <% } %>
+                        </div>
+                        <i class="ri-arrow-right-s-line role-arrow"></i>
+                    </a>
+                <% }); %>
+            <% } else { %>
+                <div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 2rem;">
+                    <i class="ri-user-unfollow-line" style="font-size: 2rem; color: #64748b; display: block; margin-bottom: 0.5rem;"></i>
+                    No band members loaded in the database.
+                </div>
+            <% } %>
+        </div>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

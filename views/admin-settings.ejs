@@ -1,0 +1,296 @@
+<%- include('partials/header', { pageTitle: 'System Settings - Neon Vibes Admin', isAdminPage: true }) %>
+
+<div class="admin-wrapper">
+    <!-- Admin Portal Sidebar (activeTab: settings) -->
+    <%- include('partials/admin-sidebar', { activeTab: 'settings' }) %>
+
+    <!-- Main Content Area -->
+    <main class="admin-main">
+        <!-- Top Action Bar -->
+        <div class="admin-topbar">
+            <div class="admin-topbar-left">
+                <button type="button" class="admin-mobile-toggle" onclick="toggleAdminSidebar(true)">
+                    <i class="ri-menu-2-line"></i>
+                    <span>MENU</span>
+                </button>
+                <div class="admin-page-breadcrumb">
+                    <span style="color: var(--text-dim);">STAGE MASTER CONTROL</span>
+                    <i class="ri-arrow-right-s-line" style="color: var(--text-dim); font-size: 0.85rem;"></i>
+                    <span style="color: #00f0ff; font-weight: 700;">SETTINGS</span>
+                </div>
+            </div>
+
+            <!-- Right Corner: Wi-Fi Connect, Admin Username & Logout -->
+            <div class="admin-topbar-right">
+                <button type="button" class="btn-topbar-wifi" onclick="openNetworkConnectModal()" title="Wi-Fi Router & Device Access Links">
+                    <i class="ri-wifi-line"></i>
+                    <span>WI-FI CONNECT</span>
+                </button>
+
+                <!-- Logged Admin User Badge -->
+                <div class="admin-user-tag">
+                    <div class="admin-user-avatar">
+                        <i class="ri-user-star-fill"></i>
+                    </div>
+                    <div class="admin-user-meta">
+                        <span class="admin-user-username">
+                            <%= (typeof adminUser !== 'undefined' && adminUser) ? adminUser : ((typeof adminName !== 'undefined' && adminName) ? adminName : 'Admin') %>
+                        </span>
+                        <span class="admin-user-role-label">
+                            <span class="live-dot" style="width: 5px; height: 5px; display: inline-block;"></span> ADMIN
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Logout Button -->
+                <button type="button" class="btn-topbar-logout" onclick="toggleLogoutModal(true)" title="Sign Out of Admin Console" style="width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; border-radius: 50%;">
+                    <i class="ri-logout-box-r-line"></i>
+                </button>
+            </div>
+        </div>
+
+        <% if (typeof success !== 'undefined' && success) { %>
+            <div class="alert-success-banner" id="successBanner">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="ri-checkbox-circle-fill"></i>
+                    <span><%= success %></span>
+                </div>
+                <button type="button" onclick="document.getElementById('successBanner').remove()">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+        <% } %>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+            <div class="auth-alert-error" id="errorBanner">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="ri-error-warning-line"></i>
+                    <span><%= error %></span>
+                </div>
+                <button type="button" onclick="document.getElementById('errorBanner').remove()">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+        <% } %>
+
+        <!-- Settings Header Banner -->
+        <div class="admin-header-banner">
+            <h1 class="admin-title">SYSTEM SETTINGS</h1>
+            <p class="admin-subtitle">Configure hardware MIDI ports, Ableton Live bridge sync & global stage options.</p>
+        </div>
+
+        <!-- Settings Category Tabs -->
+        <div class="settings-tabs-bar">
+            <button type="button" class="settings-tab-btn active">
+                <i class="ri-sound-module-fill"></i> MIDI IN & OUT PORTS
+            </button>
+        </div>
+
+        <!-- MIDI Settings Card -->
+        <div class="dash-widget settings-card">
+                <div class="settings-card-header">
+                    <div class="settings-card-title-wrap">
+                        <div class="settings-card-icon">
+                            <i class="ri-equalizer-line"></i>
+                        </div>
+                        <div>
+                            <div class="settings-card-title">MIDI INTERFACE CONFIGURATION</div>
+                            <div class="settings-card-subtitle">Connect physical USB MIDI controllers and virtual loopMIDI ports for Ableton Live.</div>
+                        </div>
+                    </div>
+
+                    <!-- Live Hardware Sync Indicator -->
+                    <div id="liveSyncStatus">
+                        <% if (typeof midiStatus !== 'undefined' && midiStatus.configured && midiStatus.connected) { %>
+                            <span class="badge-status-pill badge-live" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 0.78rem;">
+                                <span class="live-dot" style="background: #10b981; box-shadow: 0 0 8px #10b981;"></span> CONFIGURED
+                            </span>
+                        <% } else { %>
+                            <span class="badge-status-pill badge-draft" style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #f87171; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 0.78rem;">
+                                <i class="ri-alert-fill"></i> NOT CONFIGURED
+                            </span>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- MIDI Ports Configuration Form -->
+                <form action="/admin/settings/midi" method="POST" id="midiConfigForm" class="midi-form-section">
+                    <!-- MIDI INPUT SELECT -->
+                    <div class="midi-form-group">
+                        <label for="midiInPortSelect" class="midi-form-label">
+                            <span><i class="ri-login-box-line" style="color: #00f0ff;"></i> MIDI INPUT PORT (From Ableton Live)</span>
+                        </label>
+                        <p class="midi-form-hint">
+                            Select the port where Ableton Live outputs MIDI Clock and SPP. The bridge listens to this port to track current Bar, Beat, BPM, and Transport (Start/Stop).
+                        </p>
+                        <select name="inPort" id="midiInPortSelect" class="midi-select-input" required>
+                            <option value="">-- Select MIDI Input Port --</option>
+                            <% 
+                                const availableInputs = (typeof midiStatus !== 'undefined' && midiStatus.availableInputs) ? midiStatus.availableInputs : [];
+                                const selectedIn = (typeof midiStatus !== 'undefined') ? midiStatus.inPort : '';
+                                availableInputs.forEach(port => { 
+                            %>
+                                <option value="<%= port %>" <%= (selectedIn === port) ? 'selected' : '' %>>
+                                    <%= port %>
+                                </option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- MIDI OUTPUT SELECT (Dropdown Menu) -->
+                    <div class="midi-form-group" style="margin-top: 1.25rem;">
+                        <label for="midiOutPortSelect" class="midi-form-label">
+                            <span><i class="ri-logout-box-r-line" style="color: #a855f7;"></i> MIDI OUTPUT PORT (To Ableton)</span>
+                        </label>
+                        <p class="midi-form-hint">
+                            Select the output port to send playhead seek commands (Song Position Pointer), Metronome Mute (CC #20), and Metronome Volume (CC #21).
+                        </p>
+                        <select name="outPort" id="midiOutPortSelect" class="midi-select-input" required>
+                            <option value="">-- Select MIDI Output Port --</option>
+                            <% 
+                                const availableOutputs = (typeof midiStatus !== 'undefined' && midiStatus.availableOutputs) ? midiStatus.availableOutputs : [];
+                                const selectedOut = (typeof midiStatus !== 'undefined' && midiStatus.outPort) 
+                                    ? midiStatus.outPort 
+                                    : ((midiStatus && midiStatus.outPorts && midiStatus.outPorts[0]) ? midiStatus.outPorts[0] : '');
+                                availableOutputs.forEach(port => { 
+                            %>
+                                <option value="<%= port %>" <%= (selectedOut === port) ? 'selected' : '' %>>
+                                    <%= port %>
+                                </option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Actions Row: Refresh, Test & Save -->
+                    <div class="settings-actions-row">
+                        <button type="button" class="btn-settings-refresh" onclick="refreshHardwarePorts()" title="Rescan connected USB and virtual MIDI ports">
+                            <i class="ri-refresh-line" id="refreshIcon"></i>
+                            <span>RESCAN PORTS</span>
+                        </button>
+
+                        <button type="button" class="btn-settings-test" onclick="testMidiOutputs()" title="Send test MIDI pulse note to verify Ableton mapping">
+                            <i class="ri-volume-up-line" id="testMidiIcon"></i>
+                            <span>TEST MIDI OUT</span>
+                        </button>
+
+                        <button type="submit" class="btn-settings-save">
+                            <i class="ri-save-3-line"></i>
+                            <span>SAVE & APPLY PORTS</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+    </main>
+</div>
+
+<script>
+async function refreshHardwarePorts() {
+    const btnIcon = document.getElementById('refreshIcon');
+    if (btnIcon) btnIcon.classList.add('ri-spin');
+
+    try {
+        const res = await fetch('/api/admin/midi/refresh');
+        const data = await res.json();
+        if (data && data.success) {
+            // Update IN select
+            const inSelect = document.getElementById('midiInPortSelect');
+            const currentSelectedIn = inSelect.value || data.status.inPort || '';
+            inSelect.innerHTML = '<option value="">-- Select MIDI Input Port --</option>';
+            (data.status.availableInputs || []).forEach(port => {
+                const opt = document.createElement('option');
+                opt.value = port;
+                opt.innerText = port;
+                if (port === currentSelectedIn) opt.selected = true;
+                inSelect.appendChild(opt);
+            });
+
+            // Update OUT select
+            const outSelect = document.getElementById('midiOutPortSelect');
+            const currentSelectedOut = outSelect.value || data.status.outPort || ((data.status.outPorts && data.status.outPorts[0]) || '');
+            outSelect.innerHTML = '<option value="">-- Select MIDI Output Port --</option>';
+            (data.status.availableOutputs || []).forEach(port => {
+                const opt = document.createElement('option');
+                opt.value = port;
+                opt.innerText = port;
+                if (port === currentSelectedOut) opt.selected = true;
+                outSelect.appendChild(opt);
+            });
+
+            // Update status badge
+            updateMidiStatusUI(data.status);
+            showSettingsToast('Ports rescanned successfully!', 'success');
+        }
+    } catch (err) {
+        console.error('Failed to refresh ports:', err);
+        showSettingsToast('Failed to rescan ports: ' + err.message, 'error');
+    } finally {
+        if (btnIcon) btnIcon.classList.remove('ri-spin');
+    }
+}
+
+async function testMidiOutputs() {
+    const icon = document.getElementById('testMidiIcon');
+    if (icon) icon.className = 'ri-loader-4-line ri-spin';
+
+    try {
+        const res = await fetch('/api/admin/midi/test', { method: 'POST' });
+        const data = await res.json();
+        if (data && data.success) {
+            showSettingsToast(`Test MIDI signal sent to ${data.sentCount} active output port!`, 'success');
+        } else {
+            showSettingsToast(data.error || 'Failed to send test MIDI signal. Check outputs.', 'error');
+        }
+    } catch (err) {
+        showSettingsToast('Test error: ' + err.message, 'error');
+    } finally {
+        if (icon) icon.className = 'ri-volume-up-line';
+    }
+}
+
+function updateMidiStatusUI(status) {
+    const isReady = Boolean(status && status.configured && status.connected);
+    const liveSync = document.getElementById('liveSyncStatus');
+
+    if (liveSync) {
+        if (isReady) {
+            liveSync.innerHTML = `
+                <span class="badge-status-pill badge-live" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 0.78rem;">
+                    <span class="live-dot" style="background: #10b981; box-shadow: 0 0 8px #10b981;"></span> CONFIGURED
+                </span>
+            `;
+        } else {
+            liveSync.innerHTML = `
+                <span class="badge-status-pill badge-draft" style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #f87171; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 0.78rem;">
+                    <i class="ri-alert-fill"></i> NOT CONFIGURED
+                </span>
+            `;
+        }
+    }
+}
+
+function showSettingsToast(msg, type = 'success') {
+    const existing = document.getElementById('settingsToast');
+    if (existing) {
+        try { existing.remove(); } catch(e) {}
+    }
+
+    const toast = document.createElement('div');
+    toast.id = 'settingsToast';
+    toast.className = `settings-toast ${type === 'success' ? 'toast-success' : 'toast-error'}`;
+    toast.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
+            <i class="${type === 'success' ? 'ri-checkbox-circle-fill' : 'ri-error-warning-line'}"></i>
+            <span>${msg}</span>
+        </div>
+        <button type="button" class="toast-close-btn" onclick="this.closest('#settingsToast').remove()" title="Close">
+            <i class="ri-close-line"></i>
+        </button>
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        try { if (toast.parentElement) toast.remove(); } catch(e){}
+    }, 4000);
+}
+</script>
+
+<%- include('partials/footer') %>

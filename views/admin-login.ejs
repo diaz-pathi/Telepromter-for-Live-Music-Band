@@ -1,0 +1,159 @@
+<%- include('partials/header', { pageTitle: (typeof hasAdmin !=='undefined' && !hasAdmin)
+    ? 'Setup Master Admin - Neon Vibes' : 'Admin Login - Neon Vibes' }) %>
+
+    <main class="main-stage">
+        <div class="stage-badge">
+            <span class="stage-badge-dot" <%- (typeof hasAdmin !=='undefined' && !hasAdmin)
+                ? 'style="background: #f59e0b; box-shadow: 0 0 8px #f59e0b;"' : '' %>></span>
+            <span>
+                <%= (typeof hasAdmin !=='undefined' && !hasAdmin) ? 'FIRST-TIME SETUP' : 'SECURITY CHECKPOINT' %>
+            </span>
+        </div>
+
+        <h1 class="stage-title" style="font-size: clamp(2rem, 4vw, 3rem);">
+            <%= (typeof hasAdmin !=='undefined' && !hasAdmin) ? 'INITIALIZE ADMIN' : 'ADMIN PORTAL' %>
+        </h1>
+        <p class="stage-subtitle">
+            <%= (typeof hasAdmin !=='undefined' && !hasAdmin) ? 'REGISTER YOUR MASTER CREDENTIALS'
+                : 'AUTHENTICATE TO ACCESS STAGE CONTROLS' %>
+        </p>
+
+        <div class="access-card" style="max-width: 480px; padding: 2.5rem 2rem;">
+            <% if (typeof hasAdmin !=='undefined' && !hasAdmin) { %>
+                <!-- 1. REGISTRATION FORM (When database has no admin) -->
+                <div class="access-header" style="margin-bottom: 1.5rem;">
+                    <div class="access-title-wrap">
+                        <span class="access-header-icon"
+                            style="color: #fbbf24; filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.7));">
+                            <i class="ri-user-add-fill"></i>
+                        </span>
+                        <h2 class="access-title" style="font-size: 1.25rem;">CREATE MASTER ADMIN</h2>
+                    </div>
+                    <p class="access-desc" style="color: #fbbf24;">No accounts found in database. Create your master
+                        administrator.</p>
+                </div>
+
+                <% if (typeof error !=='undefined' && error) { %>
+                    <div class="auth-alert-error" style="margin-bottom: 1.25rem;">
+                        <i class="ri-error-warning-line"></i>
+                        <span>
+                            <%= error %>
+                        </span>
+                    </div>
+                    <% } %>
+
+                        <form action="/admin/register" method="POST" class="auth-form" style="margin-top: 0;">
+                            <div class="form-group">
+                                <label for="regFullName" class="form-label">Full Name</label>
+                                <div class="input-with-icon">
+                                    <i class="ri-user-line input-icon"></i>
+                                    <input type="text" id="regFullName" name="full_name" class="form-control"
+                                        placeholder="Diaz Pathi" required autofocus autocomplete="name">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="regUsername" class="form-label">Username</label>
+                                <div class="input-with-icon">
+                                    <i class="ri-user-settings-line input-icon"></i>
+                                    <input type="text" id="regUsername" name="username" class="form-control"
+                                        placeholder="admin" required autocomplete="username">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="regPassword" class="form-label">Password</label>
+                                <div class="input-with-icon password-input-wrap">
+                                    <i class="ri-lock-password-line input-icon"></i>
+                                    <input type="password" id="regPassword" name="password" class="form-control"
+                                        placeholder="••••••••" required autocomplete="new-password">
+                                    <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('regPassword', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
+                                        <i class="ri-eye-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="regConfirmPassword" class="form-label">Confirm Password</label>
+                                <div class="input-with-icon password-input-wrap">
+                                    <i class="ri-lock-check-line input-icon"></i>
+                                    <input type="password" id="regConfirmPassword" name="confirm_password"
+                                        class="form-control" placeholder="••••••••" required
+                                        autocomplete="new-password">
+                                    <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('regConfirmPassword', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
+                                        <i class="ri-eye-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn-neon-primary"
+                                style="margin-top: 0.5rem; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);">
+                                <i class="ri-shield-check-line"></i>
+                                <span>REGISTER MASTER ADMIN</span>
+                            </button>
+                        </form>
+
+                        <% } else { %>
+                            <!-- 2. LOGIN FORM (When database has registered admin) -->
+                            <div class="access-header" style="margin-bottom: 1.5rem;">
+                                <div class="access-title-wrap">
+                                    <span class="access-header-icon"
+                                        style="color: #00f0ff; filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.7));">
+                                        <i class="ri-shield-keyhole-line"></i>
+                                    </span>
+                                    <h2 class="access-title" style="font-size: 1.25rem;">ADMINISTRATOR</h2>
+                                </div>
+                                <p class="access-desc">Enter administrator database credentials</p>
+                            </div>
+
+                            <% if (typeof error !=='undefined' && error) { %>
+                                <div class="auth-alert-error" style="margin-bottom: 1.25rem;">
+                                    <i class="ri-error-warning-line"></i>
+                                    <span>
+                                        <%= error %>
+                                    </span>
+                                </div>
+                                <% } %>
+
+                                    <form action="/admin/login" method="POST" class="auth-form" style="margin-top: 0;">
+                                        <div class="form-group">
+                                            <label for="username" class="form-label">Username</label>
+                                            <div class="input-with-icon">
+                                                <i class="ri-user-settings-line input-icon"></i>
+                                                <input type="text" id="username" name="username" class="form-control"
+                                                    placeholder="Enter username" required autofocus
+                                                    autocomplete="username">
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label for="password" class="form-label">Password</label>
+                                            <div class="input-with-icon password-input-wrap">
+                                                <i class="ri-lock-password-line input-icon"></i>
+                                                <input type="password" id="password" name="password"
+                                                    class="form-control" placeholder="••••••••" required
+                                                    autocomplete="current-password">
+                                                <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('password', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
+                                                    <i class="ri-eye-line"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <button type="submit" class="btn-neon-primary" style="margin-top: 0.5rem;">
+                                            <i class="ri-login-box-line"></i>
+                                            <span>LOGIN</span>
+                                        </button>
+                                    </form>
+                                    <% } %>
+
+                                        <div style="text-align: center; margin-top: 1.75rem;">
+                                            <a href="/"
+                                                style="color: var(--text-muted); font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: color 0.2s ease;">
+                                                <i class="ri-arrow-left-line"></i>
+                                                <span>Return to Band Member Access</span>
+                                            </a>
+                                        </div>
+        </div>
+    </main>
+
+    <%- include('partials/footer') %>

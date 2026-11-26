@@ -1,0 +1,2233 @@
+<%- include('partials/header', { pageTitle: 'Manage Sessions - Diaz Pathi Playback Systems', isAdminPage: true }) %>
+
+<div class="admin-wrapper">
+    <!-- Admin Portal Sidebar -->
+    <%- include('partials/admin-sidebar', { activeTab: 'sessions' }) %>
+
+    <!-- Main Content Area -->
+    <main class="admin-main">
+        <!-- Top Action Bar with Admin Username & Logout in Right Corner -->
+        <div class="admin-topbar">
+            <div class="admin-topbar-left">
+                <button type="button" class="admin-mobile-toggle" onclick="toggleAdminSidebar(true)">
+                    <i class="ri-menu-2-line"></i>
+                    <span>MENU</span>
+                </button>
+                <div class="admin-page-breadcrumb">
+                    <span style="color: var(--text-dim);">STAGE MASTER CONTROL</span>
+                    <i class="ri-arrow-right-s-line" style="color: var(--text-dim); font-size: 0.85rem;"></i>
+                    <span style="color: #00f0ff; font-weight: 700;">MANAGE SESSIONS</span>
+                </div>
+            </div>
+
+            <!-- Right Corner: Wi-Fi Connect, Admin Username & Logout -->
+            <div class="admin-topbar-right">
+                <button type="button" class="btn-topbar-wifi" onclick="openNetworkConnectModal()" title="Wi-Fi Router & Device Access Links">
+                    <i class="ri-wifi-line"></i>
+                    <span>WI-FI CONNECT</span>
+                </button>
+
+                <div class="admin-user-tag">
+                    <div class="admin-user-avatar">
+                        <i class="ri-user-star-fill"></i>
+                    </div>
+                    <div class="admin-user-meta">
+                        <span class="admin-user-username">
+                            <%= (typeof adminUser !== 'undefined' && adminUser) ? adminUser : ((typeof adminName !== 'undefined' && adminName) ? adminName : 'Admin') %>
+                        </span>
+                        <span class="admin-user-role-label">
+                            <span class="live-dot" style="width: 5px; height: 5px; display: inline-block;"></span> ADMIN
+                        </span>
+                    </div>
+                </div>
+
+                <button type="button" class="btn-topbar-logout" onclick="toggleLogoutModal(true)" title="Sign Out of Admin Console" style="width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; border-radius: 50%;">
+                    <i class="ri-logout-box-r-line"></i>
+                </button>
+            </div>
+        </div>
+
+        <% if (typeof success !== 'undefined' && success) { %>
+            <div class="alert-success-banner" id="successBanner">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="ri-checkbox-circle-fill"></i>
+                    <span><%= success %></span>
+                </div>
+                <button type="button" onclick="document.getElementById('successBanner').remove()">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+        <% } %>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+            <div class="auth-alert-error" id="errorBanner">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="ri-error-warning-line"></i>
+                    <span><%= error %></span>
+                </div>
+                <button type="button" onclick="document.getElementById('errorBanner').remove()">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+        <% } %>
+
+        <!-- Section Title & Subtitle -->
+        <div class="admin-header-banner">
+            <h1 class="admin-title">STAGE SESSIONS & GIGS</h1>
+            <p class="admin-subtitle">Schedule upcoming live gigs, soundchecks, and rehearsal sessions, and link your performance setlists.</p>
+        </div>
+
+        <!-- CREATE NEW SESSION CARD -->
+        <div class="dash-widget">
+            <div class="dash-widget-title">
+                <i class="ri-calendar-event-line"></i>
+                <span>CREATE NEW SESSION</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+                Add a new live performance, sound check, or band practice session and optionally attach an initial setlist.
+            </p>
+
+            <form action="/api/admin/sessions/add" method="POST" class="player-form-grid" style="align-items: flex-end; gap: 14px;">
+                <div class="form-group" style="flex: 1.5; min-width: 200px; margin-bottom: 0;">
+                    <label class="form-label" for="sessionName">Session Name</label>
+                    <div class="input-with-icon">
+                        <i class="ri-bookmark-line input-icon"></i>
+                        <input type="text" id="sessionName" name="session_name" placeholder="e.g. Neon Tour - Colombo Live" class="form-control" required autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="form-group" style="flex: 1.2; min-width: 180px; margin-bottom: 0;">
+                    <label class="form-label" for="sessionVenue">Venue / Location</label>
+                    <div class="input-with-icon">
+                        <i class="ri-map-pin-line input-icon"></i>
+                        <input type="text" id="sessionVenue" name="venue" placeholder="e.g. Viharamahadevi Amphitheatre" class="form-control" autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="form-group" style="flex: 1; min-width: 140px; margin-bottom: 0;">
+                    <label class="form-label" for="sessionStatus">Status</label>
+                    <div class="input-with-icon">
+                        <i class="ri-flag-line input-icon"></i>
+                        <select id="sessionStatus" name="status" class="form-control" style="cursor: pointer;">
+                            <option value="PLANNED">Planned</option>
+                            <option value="REHEARSAL">Rehearsal</option>
+                            <option value="LIVE">Live Now</option>
+                            <option value="COMPLETED">Completed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="flex: 1.1; min-width: 150px; margin-bottom: 0;">
+                    <label class="form-label" for="sessionDate">Event Date</label>
+                    <div class="input-with-icon">
+                        <i class="ri-calendar-line input-icon"></i>
+                        <input type="date" id="sessionDate" name="event_date" class="form-control">
+                    </div>
+                </div>
+
+                <!-- Optional Initial Setlist Dropdown -->
+                <div class="form-group" style="flex: 1.4; min-width: 200px; margin-bottom: 0;">
+                    <label class="form-label" for="initialSetlistSelect">
+                        Initial Setlist <span style="font-size: 0.75rem; color: var(--text-dim);">(Optional)</span>
+                    </label>
+                    <div class="input-with-icon">
+                        <i class="ri-play-list-2-line input-icon" style="color: #c084fc;"></i>
+                        <select id="initialSetlistSelect" name="initial_setlist_id" class="form-control" style="cursor: pointer;">
+                            <option value="">-- No initial setlist --</option>
+                            <% if (typeof availableSetlists !== 'undefined' && availableSetlists.length > 0) { %>
+                                <% availableSetlists.forEach(function(st) { %>
+                                    <option value="<%= st.setlist_id %>">
+                                        <%= st.setlist_name %> [<%= st.time_signature || '4/4' %>] (<%= st.total_items + (st.total_custom || 0) %> items)
+                                    </option>
+                                <% }); %>
+                            <% } %>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display: flex;">
+                    <button type="submit" class="btn-neon-primary" style="padding: 12px 20px; font-size: 0.88rem; white-space: nowrap; height: 46px;">
+                        <i class="ri-add-circle-line"></i>
+                        <span>CREATE SESSION</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- SESSIONS LIST -->
+        <div class="dash-widget">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.75rem;">
+                <div class="dash-widget-title" style="border: none; padding: 0; margin: 0;">
+                    <i class="ri-calendar-check-line"></i>
+                    <span>SCHEDULED SESSIONS (<%= (typeof sessions !== 'undefined') ? sessions.length : 0 %>)</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 0.8rem; background: rgba(0, 240, 255, 0.1); border: 1px solid rgba(0, 240, 255, 0.3); color: #00f0ff; padding: 3px 10px; border-radius: 20px; font-weight: 600;">
+                        <i class="ri-play-list-2-line"></i> <%= (typeof availableSetlists !== 'undefined') ? availableSetlists.length : 0 %> Setlists Available
+                    </span>
+                </div>
+            </div>
+
+            <div class="sessions-container" style="display: flex; flex-direction: column; gap: 20px;">
+                <% if (typeof sessions !== 'undefined' && sessions.length > 0) { %>
+                    <% sessions.forEach(function(session) { 
+                        let statusClass = 'status-planned';
+                        let statusText = session.status || 'PLANNED';
+                        if (statusText === 'LIVE') statusClass = 'status-live';
+                        else if (statusText === 'COMPLETED') statusClass = 'status-completed';
+                        else if (statusText === 'REHEARSAL') statusClass = 'status-rehearsal';
+
+                        const setlistsList = session.setlists || [];
+                        const isHighlighted = (typeof highlightSessionId !== 'undefined' && highlightSessionId === session.session_id);
+                    %>
+                        <div class="session-card" id="session-card-<%= session.session_id %>" style="background: rgba(15, 23, 42, 0.65); border: 1px solid <%= isHighlighted ? 'rgba(0, 240, 255, 0.8)' : 'rgba(51, 65, 85, 0.5)' %>; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4); <%= isHighlighted ? 'box-shadow: 0 0 25px rgba(0, 240, 255, 0.3);' : '' %> transition: all 0.25s ease;">
+                            
+                            <!-- Session Header Bar -->
+                            <div class="session-card-header" style="padding: 1.25rem 1.5rem; background: rgba(2, 6, 23, 0.7); border-bottom: 1px solid rgba(51, 65, 85, 0.5); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                                <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                                    <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.4); color: #c084fc; display: flex; align-items: center; justify-content: center; font-size: 1.45rem; box-shadow: 0 0 15px rgba(168, 85, 247, 0.2);">
+                                        <i class="ri-calendar-event-line"></i>
+                                    </div>
+                                    <div>
+                                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                            <h3 class="session-title" style="font-family: var(--font-display); font-size: 1.25rem; color: #fff; margin: 0; letter-spacing: 0.5px;">
+                                                <%= session.session_name %>
+                                            </h3>
+                                            <span style="font-size: 0.75rem; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); padding: 2px 8px; border-radius: 6px; color: #94a3b8; font-family: monospace;">
+                                                #<%= session.session_id %>
+                                            </span>
+                                            <span class="session-status-badge <%= statusClass %>" style="font-size: 0.72rem; padding: 2px 8px; border-radius: 6px; font-weight: 700; text-transform: uppercase;">
+                                                <%= statusText %>
+                                            </span>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 12px; margin-top: 6px; font-size: 0.82rem; color: var(--text-muted); flex-wrap: wrap;">
+                                            <span style="display: inline-flex; align-items: center; gap: 5px;">
+                                                <i class="ri-map-pin-2-line" style="color: #38bdf8;"></i> 
+                                                <strong><%= session.venue || 'Main Stage' %></strong>
+                                            </span>
+                                            <span style="color: rgba(255,255,255,0.2);">•</span>
+                                            <% if (session.event_date) { %>
+                                                <span style="display: inline-flex; align-items: center; gap: 5px;">
+                                                    <i class="ri-time-line" style="color: #fbbf24;"></i> 
+                                                    <%= new Date(session.event_date).toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) %>
+                                                </span>
+                                                <span style="color: rgba(255,255,255,0.2);">•</span>
+                                            <% } %>
+                                            <span style="display: inline-flex; align-items: center; gap: 5px; color: #a855f7; font-weight: 700;">
+                                                <i class="ri-play-list-2-line"></i> 
+                                                <%= setlistsList.length %> <%= setlistsList.length === 1 ? 'Setlist' : 'Setlists' %> Linked
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Session Action Buttons -->
+                                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                    <!-- Full Session Sheet Button -->
+                                    <button type="button" class="btn-action-view" 
+                                        onclick="openSessionSheetModal(<%= session.session_id %>, null, '<%= encodeURIComponent(session.session_name + ' - All Setlists') %>', '<%= encodeURIComponent(session.session_name) %>')" 
+                                        title="Open full session chords & lyrics sheet" 
+                                        style="padding: 7px 14px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.5); color: #34d399; border-radius: 8px; font-weight: 700; box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);">
+                                        <i class="ri-book-read-line"></i>
+                                        <span>FULL SHEET</span>
+                                    </button>
+
+                                    <!-- Re-Sync Button -->
+                                    <form action="/api/admin/sessions/<%= session.session_id %>/sync" method="POST" style="margin: 0; display: inline;">
+                                        <button type="submit" class="btn-action-view" 
+                                            title="Synchronize session_lines database table with current setlist sequence" 
+                                            style="padding: 7px 12px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; border-radius: 8px; font-weight: 600;">
+                                            <i class="ri-refresh-line"></i>
+                                            <span>SYNC</span>
+                                        </button>
+                                    </form>
+
+                                    <!-- Add Setlist Button -->
+                                    <button type="button" class="btn-action-view" 
+                                        onclick="openAddSetlistModal(<%= session.session_id %>, '<%= encodeURIComponent(session.session_name) %>', <%= (setlistsList.length + 1) %>)" 
+                                        title="Link a previously created setlist to this session" 
+                                        style="padding: 7px 16px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 7px; background: linear-gradient(135deg, rgba(0, 240, 255, 0.25) 0%, rgba(168, 85, 247, 0.3) 100%); border: 1px solid rgba(0, 240, 255, 0.65); color: #00f0ff; border-radius: 8px; cursor: pointer; font-weight: 700; box-shadow: 0 0 16px rgba(0, 240, 255, 0.25);">
+                                        <i class="ri-add-line" style="font-weight: 900;"></i>
+                                        <i class="ri-play-list-2-line"></i>
+                                        <span>ADD SETLIST</span>
+                                    </button>
+
+                                    <!-- Edit Session Details -->
+                                    <button type="button" class="btn-action-edit" 
+                                        onclick="openEditSessionModal(<%= session.session_id %>, '<%= encodeURIComponent(session.session_name) %>', '<%= encodeURIComponent(session.venue || '') %>', '<%= session.status || 'PLANNED' %>', '<%= session.event_date ? new Date(session.event_date).toISOString().split('T')[0] : '' %>', '<%= encodeURIComponent(session.notes || '') %>')" 
+                                        title="Edit Session Details" 
+                                        style="padding: 7px 12px; font-size: 0.82rem; border-radius: 8px;">
+                                        <i class="ri-edit-line"></i>
+                                        <span>Edit</span>
+                                    </button>
+
+                                    <!-- Delete Session Button -->
+                                    <button type="button" class="btn-action-delete" 
+                                        onclick="openConfirmDeleteModal('/api/admin/sessions/delete/<%= session.session_id %>', 'DELETE SESSION', '<%= encodeURIComponent('Are you sure you want to delete session &quot;' + (session.session_name || '').replace(/&quot;/g, '') + '&quot;? All linked setlist assignments for this session will be removed.') %>', 'YES, DELETE SESSION')" 
+                                        title="Delete Session" 
+                                        style="padding: 7px 12px; font-size: 0.82rem; border-radius: 8px;">
+                                        <i class="ri-delete-bin-line"></i>
+                                        <span>Delete</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Session Setlists Content Area -->
+                            <div style="padding: 1.25rem 1.5rem;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 8px;">
+                                    <span style="font-size: 0.78rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; letter-spacing: 0.6px; display: inline-flex; align-items: center; gap: 6px;">
+                                        <i class="ri-play-list-line" style="color: #c084fc;"></i>
+                                        PERFORMANCE SETLISTS IN THIS SESSION (<%= setlistsList.length %>)
+                                    </span>
+                                </div>
+
+                                <% if (setlistsList.length > 0) { %>
+                                    <div class="table-responsive" style="overflow-x: auto;">
+                                        <table class="data-table" style="width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.88rem;">
+                                            <thead>
+                                                <tr style="background: rgba(15, 23, 42, 0.6); color: #94a3b8; text-transform: uppercase; font-size: 0.74rem; letter-spacing: 0.8px;">
+                                                    <th style="padding: 10px 14px; text-align: center; width: 80px; border-bottom: 1px solid rgba(51, 65, 85, 0.4);">Order</th>
+                                                    <th style="padding: 10px 14px; text-align: left; border-bottom: 1px solid rgba(51, 65, 85, 0.4);">Setlist Name</th>
+                                                    <th style="padding: 10px 14px; text-align: left; width: 220px; border-bottom: 1px solid rgba(51, 65, 85, 0.4);">Repertoire Summary</th>
+                                                    <th style="padding: 10px 14px; text-align: right; width: 340px; border-bottom: 1px solid rgba(51, 65, 85, 0.4);">Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% setlistsList.forEach(function(ss, idx) { %>
+                                                    <tr style="border-bottom: 1px solid rgba(51, 65, 85, 0.25); background: <%= (idx % 2 === 0) ? 'rgba(2, 6, 23, 0.35)' : 'rgba(15, 23, 42, 0.3)' %>;">
+                                                        <!-- Order Badge -->
+                                                        <td style="padding: 12px 14px; text-align: center;">
+                                                            <span style="display: inline-block; font-size: 0.78rem; font-weight: 700; background: rgba(0, 240, 255, 0.12); border: 1px solid rgba(0, 240, 255, 0.35); color: #00f0ff; padding: 3px 8px; border-radius: 6px; font-family: monospace;">
+                                                                SET <%= ss.set_order || (idx + 1) %>
+                                                            </span>
+                                                        </td>
+
+                                                        <!-- Setlist Title & Time Signature -->
+                                                        <td style="padding: 12px 14px;">
+                                                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                                                <i class="ri-play-list-2-line" style="color: #c084fc; font-size: 1.1rem;"></i>
+                                                                <strong style="color: #fff; font-size: 0.95rem;"><%= ss.setlist_name %></strong>
+                                                                <span class="tag-meter" style="background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.55); color: #c084fc; font-weight: 700; font-size: 0.78rem; padding: 2px 7px; border-radius: 5px; display: inline-flex; align-items: center; gap: 4px;" title="Setlist Time Signature">
+                                                                    <i class="ri-time-line"></i> <%= ss.time_signature || '4/4' %>
+                                                                </span>
+                                                            </div>
+                                                        </td>
+
+                                                        <!-- Repertoire Summary -->
+                                                        <td style="padding: 12px 14px;">
+                                                            <div style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text-muted); flex-wrap: wrap;">
+                                                                <span style="display: inline-flex; align-items: center; gap: 3px;">
+                                                                    <i class="ri-disc-line" style="color: #38bdf8;"></i> 
+                                                                    <strong><%= ss.song_count || 0 %></strong> Tracks
+                                                                </span>
+                                                                <span style="color: rgba(255,255,255,0.2);">•</span>
+                                                                <span style="display: inline-flex; align-items: center; gap: 3px;">
+                                                                    <i class="ri-bookmark-3-line" style="color: #c084fc;"></i> 
+                                                                    <strong><%= ss.total_items || 0 %></strong> Items
+                                                                </span>
+                                                                <% if (ss.total_custom > 0) { %>
+                                                                    <span style="color: rgba(255,255,255,0.2);">•</span>
+                                                                    <span style="display: inline-flex; align-items: center; gap: 3px; color: #34d399;">
+                                                                        <i class="ri-magic-line"></i> 
+                                                                        <strong><%= ss.total_custom %></strong> Custom
+                                                                    </span>
+                                                                <% } %>
+                                                            </div>
+                                                        </td>
+
+                                                        <!-- Actions -->
+                                                        <td style="padding: 12px 14px; text-align: right;">
+                                                            <div style="display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
+                                                                <!-- View Lyrics / Chords Button (from session_lines table) -->
+                                                                <button type="button" class="btn-action-view" 
+                                                                    onclick="openSessionSheetModal(<%= session.session_id %>, <%= ss.setlist_id %>, '<%= encodeURIComponent(ss.setlist_name) %>', '<%= encodeURIComponent(session.session_name) %>')" 
+                                                                    title="Open chords and lyrics from session_lines table with Ableton timings" 
+                                                                    style="padding: 5px 11px; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 5px; background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.55); color: #e9d5ff; border-radius: 6px; font-weight: 700;">
+                                                                    <i class="ri-book-open-line" style="color: #c084fc;"></i>
+                                                                    <span>VIEW LYRICS / CHORDS</span>
+                                                                </button>
+
+                                                                <!-- Edit Session Setlist (Time Signature & Order) -->
+                                                                <button type="button" class="btn-action-edit" 
+                                                                    onclick="openEditSessionSetlistModal(<%= session.session_id %>, <%= ss.session_setlist_id %>, '<%= encodeURIComponent(ss.setlist_name) %>', '<%= ss.time_signature || "4/4" %>', <%= ss.set_order || (idx + 1) %>)" 
+                                                                    title="Edit Time Signature or Order in Session" 
+                                                                    style="padding: 5px 9px; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px;">
+                                                                    <i class="ri-edit-line"></i>
+                                                                    <span>Edit</span>
+                                                                </button>
+
+                                                                <!-- Open in Setlists Tab -->
+                                                                <a href="/admin/setlists?setlistId=<%= ss.setlist_id %>" target="_blank" class="btn-action-view" 
+                                                                    title="Open and edit setlist sequence in Setlists Manager" 
+                                                                    style="padding: 5px 9px; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 4px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; border-radius: 6px; text-decoration: none;">
+                                                                    <i class="ri-external-link-line"></i>
+                                                                    <span>Open Setlist</span>
+                                                                </a>
+
+                                                                <!-- Move Up Button -->
+                                                                <% if (idx > 0) { %>
+                                                                    <form action="/api/admin/sessions/<%= session.session_id %>/setlists/move" method="POST" style="margin: 0; display: inline;">
+                                                                        <input type="hidden" name="session_setlist_id" value="<%= ss.session_setlist_id %>">
+                                                                        <input type="hidden" name="direction" value="up">
+                                                                        <button type="submit" class="btn-action-view" title="Move Set Up" style="padding: 5px 8px; font-size: 0.8rem; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); color: #e2e8f0; border-radius: 6px;">
+                                                                            <i class="ri-arrow-up-s-line"></i>
+                                                                        </button>
+                                                                    </form>
+                                                                <% } %>
+
+                                                                <!-- Move Down Button -->
+                                                                <% if (idx < setlistsList.length - 1) { %>
+                                                                    <form action="/api/admin/sessions/<%= session.session_id %>/setlists/move" method="POST" style="margin: 0; display: inline;">
+                                                                        <input type="hidden" name="session_setlist_id" value="<%= ss.session_setlist_id %>">
+                                                                        <input type="hidden" name="direction" value="down">
+                                                                        <button type="submit" class="btn-action-view" title="Move Set Down" style="padding: 5px 8px; font-size: 0.8rem; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); color: #e2e8f0; border-radius: 6px;">
+                                                                            <i class="ri-arrow-down-s-line"></i>
+                                                                        </button>
+                                                                    </form>
+                                                                <% } %>
+
+                                                                <!-- Remove Setlist from Session -->
+                                                                <button type="button" class="btn-action-delete" 
+                                                                    onclick="openConfirmDeleteModal('/api/admin/sessions/<%= session.session_id %>/setlists/remove/<%= ss.session_setlist_id %>', 'REMOVE SETLIST FROM SESSION', '<%= encodeURIComponent('Are you sure you want to remove &quot;' + (ss.setlist_name || '').replace(/&quot;/g, '') + '&quot; from this session? The setlist itself will not be deleted.') %>', 'YES, REMOVE SETLIST')" 
+                                                                    title="Remove Setlist from Session" 
+                                                                    style="padding: 5px 8px; font-size: 0.8rem; border-radius: 6px;">
+                                                                    <i class="ri-close-line"></i>
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                <% }); %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                <% } else { %>
+                                    <!-- Empty Setlist State for this Session -->
+                                    <div style="text-align: center; padding: 2.25rem 1.5rem; background: rgba(2, 6, 23, 0.45); border: 1px dashed rgba(51, 65, 85, 0.6); border-radius: 12px;">
+                                        <i class="ri-play-list-2-line" style="font-size: 2.5rem; color: rgba(168, 85, 247, 0.35); display: block; margin-bottom: 0.5rem;"></i>
+                                        <p style="font-size: 0.95rem; color: #fff; font-weight: 600; margin: 0 0 4px 0;">No Setlists Assigned To This Session Yet</p>
+                                        <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0 0 1rem 0;">
+                                            Link previously created performance setlists to structure the song flow for this gig or rehearsal.
+                                        </p>
+                                        <button type="button" class="btn-neon-primary" 
+                                            onclick="openAddSetlistModal(<%= session.session_id %>, '<%= encodeURIComponent(session.session_name) %>', 1)" 
+                                            style="padding: 8px 18px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;">
+                                            <i class="ri-add-line"></i>
+                                            <span>ADD SETLIST TO SESSION</span>
+                                        </button>
+                                    </div>
+                                <% } %>
+                            </div>
+                        </div>
+                    <% }); %>
+                <% } else { %>
+                    <div style="text-align: center; padding: 3.5rem 1rem; color: var(--text-muted); background: rgba(15, 23, 42, 0.4); border-radius: 16px; border: 1px dashed rgba(51, 65, 85, 0.5);">
+                        <i class="ri-calendar-line" style="font-size: 3.2rem; color: rgba(255,255,255,0.2); display: block; margin-bottom: 0.75rem;"></i>
+                        <p style="font-size: 1.1rem; color: #fff; font-weight: 600;">No Sessions Scheduled Yet</p>
+                        <p style="font-size: 0.88rem; margin-top: 4px; color: var(--text-muted);">Create your first gig or rehearsal session using the form above.</p>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- ============================================================
+     MODALS FOR SESSIONS MANAGEMENT
+     ============================================================ -->
+
+<!-- 1. ADD SETLIST TO SESSION MODAL -->
+<div class="modal-overlay" id="addSetlistModal" onclick="handleAddSetlistOverlayClick(event)">
+    <div class="modal-card" style="max-width: 500px;">
+        <button type="button" class="modal-close-btn" onclick="closeAddSetlistModal()" aria-label="Close modal">
+            <i class="ri-close-line"></i>
+        </button>
+
+        <div style="text-align: center; margin-bottom: 1.25rem;">
+            <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; background: rgba(0, 240, 255, 0.12); border: 1px solid rgba(0, 240, 255, 0.4); color: #00f0ff; font-size: 1.75rem; margin-bottom: 0.75rem; box-shadow: 0 0 15px rgba(0, 240, 255, 0.25);">
+                <i class="ri-play-list-add-line"></i>
+            </div>
+            <h3 style="font-family: var(--font-display); font-size: 1.3rem; letter-spacing: 1.2px; color: #fff; margin: 0;">ADD SETLIST TO SESSION</h3>
+            <p id="addSetlistModalSubtitle" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Session: ...</p>
+        </div>
+
+        <form id="addSetlistForm" action="" method="POST" class="auth-form" style="margin-top: 0;">
+            <!-- Select Setlist -->
+            <div class="form-group">
+                <label for="setlistSelectModal" class="form-label">Select Previously Created Setlist</label>
+                <div class="input-with-icon">
+                    <i class="ri-play-list-2-line input-icon" style="color: #c084fc;"></i>
+                    <select id="setlistSelectModal" name="setlist_id" class="form-control" style="cursor: pointer;" onchange="handleModalSetlistChange(this)" required>
+                        <option value="">-- Choose Setlist --</option>
+                        <% if (typeof availableSetlists !== 'undefined' && availableSetlists.length > 0) { %>
+                            <% availableSetlists.forEach(function(st) { %>
+                                <option value="<%= st.setlist_id %>" data-meter="<%= st.time_signature || '4/4' %>">
+                                    <%= st.setlist_name %> [<%= st.time_signature || '4/4' %>] (<%= st.total_items + (st.total_custom || 0) %> items)
+                                </option>
+                            <% }); %>
+                        <% } else { %>
+                            <option value="" disabled>No setlists available in database</option>
+                        <% } %>
+                    </select>
+                </div>
+                <div style="font-size: 0.76rem; color: var(--text-dim); margin-top: 5px;">
+                    Select any setlist created in the <a href="/admin/setlists" target="_blank" style="color: #00f0ff; text-decoration: underline;">Setlists Manager</a>.
+                </div>
+            </div>
+
+            <!-- Time Signature -->
+            <div class="form-group">
+                <label for="setlistMeterModal" class="form-label">Time Signature (Meter)</label>
+                <div class="input-with-icon">
+                    <i class="ri-time-line input-icon"></i>
+                    <input type="text" id="setlistMeterModal" name="time_signature" placeholder="4/4"
+                        value="4/4" class="form-control" list="sessionSetlistMeterPresets" required
+                        oninput="sanitizeMeterInput(this)"
+                        pattern="^[0-9]{1,2}\/[0-9]{1,2}$"
+                        title="Time Signature (e.g. 4/4, 3/4, 6/8, 2/4)">
+                    <datalist id="sessionSetlistMeterPresets">
+                        <option value="4/4">
+                        <option value="3/4">
+                        <option value="6/8">
+                        <option value="2/4">
+                        <option value="12/8">
+                    </datalist>
+                </div>
+            </div>
+
+            <!-- Set Order Number -->
+            <div class="form-group">
+                <label for="setOrderInput" class="form-label">Performance Set Order (e.g. Set 1, Set 2)</label>
+                <div class="input-with-icon">
+                    <i class="ri-sort-asc input-icon"></i>
+                    <input type="number" id="setOrderInput" name="set_order" placeholder="e.g. 1" min="1" class="form-control" required>
+                </div>
+                <div style="font-size: 0.76rem; color: var(--text-dim); margin-top: 5px;">
+                    Determines the execution sequence of this setlist in the live gig / session.
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 1.25rem;">
+                <button type="button" class="btn-cancel" onclick="closeAddSetlistModal()" style="flex: 1; padding: 12px 18px;">
+                    CANCEL
+                </button>
+                <button type="submit" class="btn-neon-primary" style="flex: 1.4; padding: 12px 18px;">
+                    <i class="ri-add-circle-line"></i>
+                    <span>LINK SETLIST</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT SESSION SETLIST MODAL -->
+<div class="modal-overlay" id="editSessionSetlistModal" onclick="handleEditSessionSetlistOverlayClick(event)">
+    <div class="modal-card" style="max-width: 460px;">
+        <button type="button" class="modal-close-btn" onclick="closeEditSessionSetlistModal()" aria-label="Close modal">
+            <i class="ri-close-line"></i>
+        </button>
+
+        <div style="text-align: center; margin-bottom: 1.25rem;">
+            <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.45); color: #c084fc; font-size: 1.75rem; margin-bottom: 0.75rem;">
+                <i class="ri-edit-line"></i>
+            </div>
+            <h3 style="font-family: var(--font-display); font-size: 1.3rem; letter-spacing: 1.2px; color: #fff; margin: 0;">EDIT SESSION SETLIST</h3>
+            <p id="editSessionSetlistNameDisplay" style="font-size: 0.85rem; color: #38bdf8; font-weight: 700; margin-top: 4px;">Setlist</p>
+        </div>
+
+        <form id="editSessionSetlistForm" action="" method="POST" class="auth-form" style="margin-top: 0;">
+            <div class="form-group">
+                <label for="editSessionSetlistMeterInput" class="form-label">Time Signature (Meter)</label>
+                <div class="input-with-icon">
+                    <i class="ri-time-line input-icon"></i>
+                    <input type="text" id="editSessionSetlistMeterInput" name="time_signature" placeholder="4/4"
+                        value="4/4" class="form-control" list="editSessionSetlistMeterPresets" required
+                        oninput="sanitizeMeterInput(this)"
+                        pattern="^[0-9]{1,2}\/[0-9]{1,2}$"
+                        title="Time Signature (e.g. 4/4, 3/4, 6/8, 2/4)">
+                    <datalist id="editSessionSetlistMeterPresets">
+                        <option value="4/4">
+                        <option value="3/4">
+                        <option value="6/8">
+                        <option value="2/4">
+                        <option value="12/8">
+                    </datalist>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="editSessionSetlistOrderInput" class="form-label">Performance Set Order #</label>
+                <div class="input-with-icon">
+                    <i class="ri-sort-asc input-icon"></i>
+                    <input type="number" id="editSessionSetlistOrderInput" name="set_order" min="1" class="form-control" required>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 1.25rem;">
+                <button type="button" class="btn-cancel" onclick="closeEditSessionSetlistModal()" style="flex: 1; padding: 12px 18px;">
+                    CANCEL
+                </button>
+                <button type="submit" class="btn-neon-primary" style="flex: 1.4; padding: 12px 18px;">
+                    <i class="ri-check-line"></i>
+                    <span>UPDATE SETLIST</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 2. EDIT SESSION DETAILS MODAL -->
+<div class="modal-overlay" id="editSessionModal" onclick="handleEditSessionOverlayClick(event)">
+    <div class="modal-card" style="max-width: 520px;">
+        <button type="button" class="modal-close-btn" onclick="closeEditSessionModal()" aria-label="Close modal">
+            <i class="ri-close-line"></i>
+        </button>
+
+        <div style="text-align: center; margin-bottom: 1.25rem;">
+            <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.45); color: #c084fc; font-size: 1.75rem; margin-bottom: 0.75rem; box-shadow: 0 0 15px rgba(168, 85, 247, 0.25);">
+                <i class="ri-edit-line"></i>
+            </div>
+            <h3 style="font-family: var(--font-display); font-size: 1.3rem; letter-spacing: 1.2px; color: #fff; margin: 0;">EDIT SESSION</h3>
+            <p id="editSessionModalSubtitle" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Update session metadata</p>
+        </div>
+
+        <form id="editSessionForm" action="" method="POST" class="auth-form" style="margin-top: 0;">
+            <div class="form-group">
+                <label for="editSessionName" class="form-label">Session Name</label>
+                <div class="input-with-icon">
+                    <i class="ri-bookmark-line input-icon"></i>
+                    <input type="text" id="editSessionName" name="session_name" class="form-control" required autocomplete="off">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="editSessionVenue" class="form-label">Venue / Location</label>
+                <div class="input-with-icon">
+                    <i class="ri-map-pin-line input-icon"></i>
+                    <input type="text" id="editSessionVenue" name="venue" class="form-control" autocomplete="off">
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <div class="form-group" style="flex: 1; min-width: 140px;">
+                    <label for="editSessionStatus" class="form-label">Status</label>
+                    <div class="input-with-icon">
+                        <i class="ri-flag-line input-icon"></i>
+                        <select id="editSessionStatus" name="status" class="form-control" style="cursor: pointer;">
+                            <option value="PLANNED">Planned</option>
+                            <option value="REHEARSAL">Rehearsal</option>
+                            <option value="LIVE">Live Now</option>
+                            <option value="COMPLETED">Completed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="flex: 1; min-width: 160px;">
+                    <label for="editSessionDate" class="form-label">Event Date</label>
+                    <div class="input-with-icon">
+                        <i class="ri-calendar-line input-icon"></i>
+                        <input type="date" id="editSessionDate" name="event_date" class="form-control">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="editSessionNotes" class="form-label">Notes (Optional)</label>
+                <textarea id="editSessionNotes" name="notes" rows="2" class="form-control" placeholder="Session notes, schedule details..."></textarea>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 1.25rem;">
+                <button type="button" class="btn-cancel" onclick="closeEditSessionModal()" style="flex: 1; padding: 12px 18px;">
+                    CANCEL
+                </button>
+                <button type="submit" class="btn-neon-primary" style="flex: 1.4; padding: 12px 18px;">
+                    <i class="ri-save-line"></i>
+                    <span>SAVE CHANGES</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 3. SESSION LINES LYRICS & CHORDS SHEET MODAL (Table: session_lines) -->
+<style>
+/* Lead Sheet Styling */
+.setlist-sheet-modal-card {
+    border: 1px solid rgba(168, 85, 247, 0.45);
+}
+.sheet-nav-pill {
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 20px;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid rgba(51, 65, 85, 0.7);
+    color: #cbd5e1;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.2s ease;
+}
+.sheet-nav-pill:hover {
+    background: rgba(168, 85, 247, 0.25);
+    border-color: #a855f7;
+    color: #fff;
+}
+.sheet-item-card {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(51, 65, 85, 0.5);
+    border-radius: 14px;
+    margin-bottom: 1.25rem;
+    overflow: hidden;
+    break-inside: avoid;
+}
+.sheet-item-header {
+    padding: 10px 14px;
+    background: rgba(2, 6, 23, 0.75);
+    border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.sheet-line-pair {
+    padding: 6px 12px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    line-height: 1.35;
+    background: rgba(2, 6, 23, 0.3);
+    border: 1px solid rgba(51, 65, 85, 0.25);
+    transition: all 0.2s ease;
+}
+.sheet-line-pair:hover {
+    background: rgba(15, 23, 42, 0.55);
+    border-color: rgba(168, 85, 247, 0.35);
+}
+.sheet-line-num {
+    font-size: 0.72rem;
+    color: #64748b;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-weight: 700;
+}
+.sheet-chord-line {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #38bdf8;
+    letter-spacing: 0.5px;
+    white-space: pre-wrap;
+    user-select: text;
+    font-family: 'Consolas', 'Courier New', monospace;
+}
+.sheet-lyric-line {
+    font-size: 1.08rem;
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, sans-serif;
+    white-space: pre-wrap;
+    user-select: text;
+}
+.ableton-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-family: 'Consolas', 'Courier New', monospace;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+.ableton-timing-editor-row {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: rgba(2, 6, 23, 0.85);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 8px;
+    flex-wrap: wrap;
+}
+.mode-ableton-edit .ableton-timing-editor-row {
+    display: flex !important;
+}
+.mode-ableton-edit .ableton-badge {
+    display: none !important;
+}
+.mode-lyrics-only .sheet-chord-line {
+    display: none !important;
+}
+.mode-chords-only .sheet-lyric-line {
+    display: none !important;
+}
+.sheet-two-col {
+    column-count: 2;
+    column-gap: 20px;
+}
+@media (max-width: 768px) {
+    .sheet-two-col {
+        column-count: 1;
+    }
+}
+.sheet-line-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0.35;
+    transition: opacity 0.2s ease;
+}
+.sheet-line-pair:hover .sheet-line-actions,
+.sheet-line-pair:focus-within .sheet-line-actions {
+    opacity: 1;
+}
+@media (hover: none), (pointer: coarse) {
+    .sheet-line-actions {
+        opacity: 0.92;
+    }
+}
+.btn-line-action {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(51, 65, 85, 0.7);
+    color: #94a3b8;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    transition: all 0.15s ease;
+}
+.btn-line-action:hover {
+    color: #fff;
+    border-color: #00f0ff;
+    background: rgba(0, 240, 255, 0.15);
+}
+.btn-line-action.add-below:hover {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.7);
+    background: rgba(56, 189, 248, 0.18);
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.25);
+}
+.btn-line-action.edit-line:hover {
+    color: #c084fc;
+    border-color: rgba(192, 132, 252, 0.7);
+    background: rgba(192, 132, 252, 0.18);
+}
+.btn-line-action.delete-line:hover {
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.7);
+    background: rgba(239, 68, 68, 0.18);
+}
+.btn-section-add-line {
+    background: rgba(168, 85, 247, 0.08);
+    border: 1px dashed rgba(168, 85, 247, 0.45);
+    color: #d8b4fe;
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s ease;
+}
+.btn-section-add-line:hover {
+    background: rgba(168, 85, 247, 0.22);
+    border-color: #a855f7;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.3);
+}
+.line-flash-glow {
+    animation: lineFlashAnim 2.5s ease-out;
+}
+@keyframes lineFlashAnim {
+    0% { background: rgba(0, 240, 255, 0.35); border-color: #00f0ff; box-shadow: 0 0 20px rgba(0, 240, 255, 0.5); }
+    100% { background: rgba(2, 6, 23, 0.3); border-color: rgba(51, 65, 85, 0.25); box-shadow: none; }
+}
+</style>
+
+<div id="setlistLyricsModal" class="modal-overlay" onclick="handleSetlistLyricsOverlayClick(event)" style="z-index: 10050;">
+    <div class="modal-card setlist-sheet-modal-card" style="max-width: 1160px; width: 96%; height: 92vh; display: flex; flex-direction: column; background: #070b14; border: 1px solid rgba(168, 85, 247, 0.45); border-radius: 20px; box-shadow: 0 10px 45px rgba(0, 0, 0, 0.85), 0 0 35px rgba(168, 85, 247, 0.25); overflow: hidden; padding: 0;">
+        
+        <!-- Modal Top Control Bar -->
+        <div style="padding: 1rem 1.5rem; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(51, 65, 85, 0.6); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(168, 85, 247, 0.18); border: 1px solid rgba(168, 85, 247, 0.5); color: #c084fc; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; box-shadow: 0 0 15px rgba(168, 85, 247, 0.3);">
+                    <i class="ri-book-open-line"></i>
+                </div>
+                <div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <h3 id="sheetModalTitle" style="font-family: var(--font-display); font-size: 1.25rem; color: #fff; margin: 0; letter-spacing: 0.5px;">
+                            SETLIST SHEET
+                        </h3>
+                        <span id="sheetModalItemCountBadge" style="font-size: 0.75rem; background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.4); color: #d8b4fe; padding: 2px 8px; border-radius: 6px; font-weight: 700;">
+                            0 Items
+                        </span>
+                    </div>
+                    <p id="sheetModalSubtitle" style="font-size: 0.8rem; color: var(--text-muted); margin: 3px 0 0 0;">
+                        Session Chords, Lyrics &amp; Ableton Beat Positions
+                    </p>
+                </div>
+            </div>
+
+            <!-- Toolbar Actions & Close Button Container -->
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto;">
+                <!-- Setlist Selector Dropdown in Modal -->
+                <div style="display: inline-flex; align-items: center; gap: 4px;">
+                    <select id="sheetModalSetlistSelect" onchange="onSheetModalSetlistChange(this.value)" title="Switch between Full Session (All Setlists) and individual Setlists" style="height: 32px; font-size: 0.78rem; font-weight: 700; background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(168, 85, 247, 0.5); color: #e9d5ff; border-radius: 8px; padding: 2px 8px; cursor: pointer; outline: none;">
+                        <option value="">Full Session (All Setlists)</option>
+                    </select>
+                </div>
+
+                <!-- View Mode Filter -->
+                <div style="display: inline-flex; background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(51, 65, 85, 0.6); border-radius: 8px; padding: 2px;">
+                    <button type="button" class="sheet-mode-btn active" data-mode="both" onclick="setSheetViewMode('both')" style="padding: 5px 10px; font-size: 0.78rem; font-weight: 700; border: none; background: rgba(168, 85, 247, 0.3); color: #e9d5ff; border-radius: 6px; cursor: pointer;">
+                        Chords & Lyrics
+                    </button>
+                    <button type="button" class="sheet-mode-btn" data-mode="lyrics" onclick="setSheetViewMode('lyrics')" style="padding: 5px 10px; font-size: 0.78rem; font-weight: 700; border: none; background: transparent; color: #94a3b8; border-radius: 6px; cursor: pointer;">
+                        Lyrics Only
+                    </button>
+                    <button type="button" class="sheet-mode-btn" data-mode="chords" onclick="setSheetViewMode('chords')" style="padding: 5px 10px; font-size: 0.78rem; font-weight: 700; border: none; background: transparent; color: #94a3b8; border-radius: 6px; cursor: pointer;">
+                        Chords Only
+                    </button>
+                </div>
+
+                <!-- Ableton Timings Mode Toggle -->
+                <button type="button" id="sheetAbletonToggleBtn" onclick="toggleAbletonEditorMode()" title="Toggle inline editor to set Ableton Beat Position (e.g. 12.1, 12.2)" style="padding: 6px 11px; font-size: 0.8rem; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                    <i class="ri-pulse-line"></i>
+                    <span id="sheetAbletonToggleText">Ableton Timings</span>
+                </button>
+
+                <!-- Save Ableton Timings Button (Visible when editing) -->
+                <button type="button" id="sheetAbletonSaveBtn" onclick="saveAbletonTimings()" title="Save all edited Ableton timings to session_lines table" style="display: none; padding: 6px 14px; font-size: 0.82rem; background: linear-gradient(135deg, rgba(16, 185, 129, 0.35) 0%, rgba(5, 150, 105, 0.45) 100%); border: 1px solid rgba(16, 185, 129, 0.7); color: #a7f3d0; border-radius: 8px; cursor: pointer; align-items: center; gap: 6px; font-weight: 700; box-shadow: 0 0 15px rgba(16, 185, 129, 0.35);">
+                    <i class="ri-save-line"></i>
+                    <span>SAVE TIMINGS</span>
+                </button>
+
+                <!-- Font Size Controls -->
+                <div style="display: inline-flex; align-items: center; background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(51, 65, 85, 0.6); border-radius: 8px; padding: 2px; gap: 2px;">
+                    <button type="button" onclick="adjustSheetFontSize(-1)" title="Smaller text" style="padding: 4px 8px; font-size: 0.8rem; background: transparent; border: none; color: #cbd5e1; cursor: pointer; border-radius: 4px;">
+                        A-
+                    </button>
+                    <span id="sheetFontSizeIndicator" style="font-size: 0.75rem; color: #94a3b8; padding: 0 4px; font-family: monospace;">100%</span>
+                    <button type="button" onclick="adjustSheetFontSize(1)" title="Larger text" style="padding: 4px 8px; font-size: 0.8rem; background: transparent; border: none; color: #cbd5e1; cursor: pointer; border-radius: 4px;">
+                        A+
+                    </button>
+                </div>
+
+                <!-- Layout Toggle (1-Col vs 2-Col) -->
+                <button type="button" id="sheetLayoutToggleBtn" onclick="toggleSheetColumns()" title="Toggle 1-column / 2-column layout" style="padding: 6px 10px; font-size: 0.8rem; background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(51, 65, 85, 0.6); color: #cbd5e1; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                    <i class="ri-layout-grid-line"></i> <span>2-Col</span>
+                </button>
+
+                <!-- Auto-Scroll Button -->
+                <button type="button" id="sheetAutoScrollBtn" onclick="toggleSheetAutoScroll()" title="Auto-scroll for live stage performance" style="padding: 6px 12px; font-size: 0.8rem; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.45); color: #34d399; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-weight: 700;">
+                    <i class="ri-play-line" id="sheetAutoScrollIcon"></i>
+                    <span id="sheetAutoScrollText">Auto-Scroll</span>
+                </button>
+
+                <!-- Re-Sync Button -->
+                <button type="button" id="sheetModalResyncBtn" onclick="triggerModalResync()" title="Re-sync all lines with master setlists" style="padding: 6px 10px; font-size: 0.8rem; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.45); color: #38bdf8; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                    <i class="ri-refresh-line"></i>
+                    <span>SYNC</span>
+                </button>
+
+                <!-- Close Button -->
+                <button type="button" onclick="closeSessionSheetModal()" title="Close Sheet Modal" style="padding: 6px 14px; font-size: 0.82rem; font-weight: 700; background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(185, 28, 28, 0.35) 100%); border: 1px solid rgba(239, 68, 68, 0.65); color: #fecaca; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);">
+                    <i class="ri-close-line" style="font-size: 1.15rem; font-weight: 900;"></i> 
+                    <span>CLOSE</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Quick Jump Navigation Strip -->
+        <div id="sheetNavStrip" style="padding: 8px 1.5rem; background: rgba(2, 6, 23, 0.9); border-bottom: 1px solid rgba(51, 65, 85, 0.4); display: flex; gap: 8px; overflow-x: auto; align-items: center; white-space: nowrap;">
+            <!-- Rendered by JS -->
+        </div>
+
+        <!-- Scrollable Sheet Content -->
+        <div id="sheetScrollContainer" style="flex: 1; overflow-y: auto; padding: 1.5rem; background: #030712;">
+            <div style="text-align: center; padding: 4rem 1rem; color: #94a3b8;">
+                <i class="ri-loader-4-line ri-spin" style="font-size: 2.5rem; color: #c084fc; display: block; margin-bottom: 1rem;"></i>
+                <p>Loading session sheet...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. INSERT / EDIT SESSION LINE MODAL -->
+<div id="sessionLineEditorModal" class="modal-overlay" onclick="handleLineEditorOverlayClick(event)" style="z-index: 10070;">
+    <div class="modal-card" style="max-width: 580px; width: 92%; background: #0b1120; border: 1px solid rgba(0, 240, 255, 0.4); border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.9), 0 0 30px rgba(0, 240, 255, 0.2); padding: 1.5rem;">
+        
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div id="lineEditorIconBox" style="width: 44px; height: 44px; border-radius: 12px; background: rgba(0, 240, 255, 0.15); border: 1px solid rgba(0, 240, 255, 0.45); color: #00f0ff; display: flex; align-items: center; justify-content: center; font-size: 1.35rem;">
+                    <i class="ri-add-line" id="lineEditorIcon"></i>
+                </div>
+                <div>
+                    <h3 id="lineEditorTitle" style="font-family: var(--font-display); font-size: 1.15rem; color: #fff; margin: 0; letter-spacing: 0.5px;">
+                        ADD NEW LINE
+                    </h3>
+                    <p id="lineEditorSubtitle" style="font-size: 0.78rem; color: #94a3b8; margin: 2px 0 0 0;">
+                        Insert chord/lyric line into session sheet
+                    </p>
+                </div>
+            </div>
+            <button type="button" class="modal-close-btn" onclick="closeSessionLineEditorModal()" style="position: static; padding: 4px; font-size: 1.25rem;">
+                <i class="ri-close-line"></i>
+            </button>
+        </div>
+
+        <!-- Target Info Box -->
+        <div id="lineEditorContextBox" style="padding: 10px 14px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(51, 65, 85, 0.6); border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.82rem; color: #cbd5e1;">
+            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 3px;">
+                <span id="lineEditorContextBadge" style="font-size: 0.7rem; background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.4); color: #d8b4fe; padding: 1px 6px; border-radius: 4px; font-weight: 700;">SECTION</span>
+                <strong id="lineEditorContextSong" style="color: #fff;">Song Title</strong>
+            </div>
+            <div id="lineEditorContextPreview" style="color: #94a3b8; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                Positioning relative to line
+            </div>
+        </div>
+
+        <form id="sessionLineEditorForm" onsubmit="handleSessionLineFormSubmit(event)">
+            <input type="hidden" id="lineEditorMode" value="insert">
+            <input type="hidden" id="lineEditorTargetLineId" value="">
+            <input type="hidden" id="lineEditorSessionSetlistId" value="">
+            <input type="hidden" id="lineEditorItemOrder" value="">
+            <input type="hidden" id="lineEditorSetlistId" value="">
+            <input type="hidden" id="lineEditorSetOrder" value="">
+            <input type="hidden" id="lineEditorSongTitle" value="">
+            <input type="hidden" id="lineEditorSectionName" value="">
+            <input type="hidden" id="lineEditorArtist" value="">
+
+            <!-- Placement Choice (Only visible in Insert mode) -->
+            <div id="lineEditorPlacementGroup" class="form-group" style="margin-bottom: 1rem;">
+                <label class="form-label" style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px;">Placement Relative to Line</label>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #fff; cursor: pointer; background: rgba(15, 23, 42, 0.6); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(51, 65, 85, 0.6);">
+                        <input type="radio" name="insert_placement" value="after" checked style="accent-color: #00f0ff;">
+                        <span>Insert <strong>AFTER</strong> this line</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #fff; cursor: pointer; background: rgba(15, 23, 42, 0.6); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(51, 65, 85, 0.6);">
+                        <input type="radio" name="insert_placement" value="before" style="accent-color: #00f0ff;">
+                        <span>Insert <strong>BEFORE</strong> this line</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Chords Input -->
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <label for="lineEditorChords" class="form-label" style="margin: 0; font-size: 0.82rem; color: #38bdf8; font-weight: 700;">
+                        <i class="ri-music-2-line"></i> CHORD LINE (Optional)
+                    </label>
+                    <span style="font-size: 0.7rem; color: #64748b;">Monospace Bar notation</span>
+                </div>
+                <input type="text" id="lineEditorChords" class="form-control" placeholder="e.g. Dm | Bb | Gm | C" style="font-family: 'Consolas', 'Courier New', monospace; font-size: 0.95rem; font-weight: 700; color: #38bdf8; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(56, 189, 248, 0.4);">
+            </div>
+
+            <!-- Lyrics Input -->
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="lineEditorLyrics" class="form-label" style="font-size: 0.82rem; color: #f8fafc; font-weight: 700; margin-bottom: 4px;">
+                    <i class="ri-text"></i> LYRIC LINE (Optional)
+                </label>
+                <textarea id="lineEditorLyrics" rows="2" class="form-control" placeholder="e.g. Enter song lyrics or vocal cue text here..." style="font-size: 0.98rem; color: #fff; line-height: 1.4; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(168, 85, 247, 0.4);"></textarea>
+            </div>
+
+            <!-- Ableton Beat Position -->
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <label for="lineEditorAbletonPos" class="form-label" style="margin: 0; font-size: 0.82rem; color: #fbbf24; font-weight: 700;">
+                        <i class="ri-pulse-line"></i> ABLETON BEAT POSITION (Optional)
+                    </label>
+                    <span style="font-size: 0.72rem; color: #94a3b8;">Format: Bar.Beat</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="text" id="lineEditorAbletonPos" class="form-control" placeholder="e.g. 12.1, 12.2" style="font-family: monospace; font-size: 0.9rem; font-weight: 700; color: #fbbf24; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(245, 158, 11, 0.45); width: 170px;">
+                    <span style="font-size: 0.75rem; color: #64748b;">(Leave blank if no Ableton cue)</span>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid rgba(51, 65, 85, 0.5); padding-top: 1rem;">
+                <button type="button" class="btn-cancel" onclick="closeSessionLineEditorModal()" style="padding: 8px 16px; font-size: 0.84rem;">
+                    CANCEL
+                </button>
+                <button type="submit" id="lineEditorSubmitBtn" class="btn-neon-primary" style="padding: 8px 20px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
+                    <i class="ri-check-line"></i>
+                    <span id="lineEditorSubmitText">ADD LINE</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// ==========================================
+// SESSION MODALS & ACTIONS LOGIC
+// ==========================================
+
+function sanitizeMeterInput(input) {
+    if (!input) return;
+    let val = input.value.replace(/[^0-9\/]/g, '');
+    const parts = val.split('/');
+    if (parts.length > 2) {
+        val = parts[0] + '/' + parts.slice(1).join('');
+    }
+    input.value = val;
+}
+
+function handleModalSetlistChange(select) {
+    if (!select) return;
+    const opt = select.options[select.selectedIndex];
+    const meterInput = document.getElementById('setlistMeterModal');
+    if (opt && opt.getAttribute('data-meter') && meterInput) {
+        meterInput.value = opt.getAttribute('data-meter');
+    }
+}
+
+function openAddSetlistModal(sessionId, encodedSessionName, nextOrder) {
+    const modal = document.getElementById('addSetlistModal');
+    const form = document.getElementById('addSetlistForm');
+    const subtitle = document.getElementById('addSetlistModalSubtitle');
+    const orderInput = document.getElementById('setOrderInput');
+    const setlistSelect = document.getElementById('setlistSelectModal');
+    const meterInput = document.getElementById('setlistMeterModal');
+
+    const sessionName = decodeURIComponent(encodedSessionName || 'Session');
+    if (subtitle) subtitle.textContent = 'Linking to: ' + sessionName;
+    if (form) form.action = '/api/admin/sessions/' + sessionId + '/setlists/add';
+    if (orderInput) orderInput.value = nextOrder || 1;
+    if (setlistSelect) {
+        setlistSelect.selectedIndex = 0;
+        const opt = setlistSelect.options[setlistSelect.selectedIndex];
+        if (opt && opt.getAttribute('data-meter') && meterInput) {
+            meterInput.value = opt.getAttribute('data-meter');
+        } else if (meterInput) {
+            meterInput.value = '4/4';
+        }
+    }
+
+    modal.classList.add('active');
+    modal.classList.add('modal-open');
+}
+
+function closeAddSetlistModal() {
+    const modal = document.getElementById('addSetlistModal');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.classList.remove('modal-open');
+    }
+}
+
+function handleAddSetlistOverlayClick(e) {
+    if (e.target && e.target.id === 'addSetlistModal') {
+        closeAddSetlistModal();
+    }
+}
+
+function openEditSessionSetlistModal(sessionId, sessionSetlistId, encSetlistName, timeSig, order) {
+    const modal = document.getElementById('editSessionSetlistModal');
+    const form = document.getElementById('editSessionSetlistForm');
+    const nameEl = document.getElementById('editSessionSetlistNameDisplay');
+    const meterInput = document.getElementById('editSessionSetlistMeterInput');
+    const orderInput = document.getElementById('editSessionSetlistOrderInput');
+
+    const name = decodeURIComponent(encSetlistName || 'Setlist');
+    if (form) form.action = '/api/admin/sessions/' + sessionId + '/setlists/edit/' + sessionSetlistId;
+    if (nameEl) nameEl.textContent = name;
+    if (meterInput) meterInput.value = timeSig || '4/4';
+    if (orderInput) orderInput.value = order || 1;
+
+    modal.classList.add('active');
+    modal.classList.add('modal-open');
+}
+
+function closeEditSessionSetlistModal() {
+    const modal = document.getElementById('editSessionSetlistModal');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.classList.remove('modal-open');
+    }
+}
+
+function handleEditSessionSetlistOverlayClick(e) {
+    if (e.target && e.target.id === 'editSessionSetlistModal') {
+        closeEditSessionSetlistModal();
+    }
+}
+
+function openEditSessionModal(sessionId, encodedName, encodedVenue, status, dateStr, encodedNotes) {
+    const modal = document.getElementById('editSessionModal');
+    const form = document.getElementById('editSessionForm');
+    const nameInput = document.getElementById('editSessionName');
+    const venueInput = document.getElementById('editSessionVenue');
+    const statusSelect = document.getElementById('editSessionStatus');
+    const dateInput = document.getElementById('editSessionDate');
+    const notesInput = document.getElementById('editSessionNotes');
+
+    if (form) form.action = '/api/admin/sessions/edit/' + sessionId;
+    if (nameInput) nameInput.value = decodeURIComponent(encodedName || '');
+    if (venueInput) venueInput.value = decodeURIComponent(encodedVenue || '');
+    if (statusSelect) statusSelect.value = status || 'PLANNED';
+    if (dateInput) dateInput.value = dateStr || '';
+    if (notesInput) notesInput.value = decodeURIComponent(encodedNotes || '');
+
+    modal.classList.add('active');
+    modal.classList.add('modal-open');
+}
+
+function closeEditSessionModal() {
+    const modal = document.getElementById('editSessionModal');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.classList.remove('modal-open');
+    }
+}
+
+function handleEditSessionOverlayClick(e) {
+    if (e.target && e.target.id === 'editSessionModal') {
+        closeEditSessionModal();
+    }
+}
+
+// Global escape key listener for modals
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' || e.keyCode === 27) {
+        closeAddSetlistModal();
+        closeEditSessionSetlistModal();
+        closeEditSessionModal();
+        closeSessionLineEditorModal();
+        closeSessionSheetModal();
+    }
+});
+
+// ==========================================
+// SESSION LINES SHEET LOGIC (Table: session_lines)
+// ==========================================
+let currentSessionId = null;
+let currentSetlistId = null;
+let currentSheetTitle = '';
+let currentSessionName = '';
+let isAbletonEditMode = false;
+let currentFontSizePercent = 100;
+let isTwoColumn = false;
+let isAutoScrolling = false;
+let autoScrollInterval = null;
+
+function safeDecodeURI(str, fallback = '') {
+    if (!str) return fallback;
+    try {
+        return decodeURIComponent(str);
+    } catch (e) {
+        return str;
+    }
+}
+
+function refreshSessionSheet(highlightLineId) {
+    if (!currentSessionId) return Promise.resolve();
+    const itemBadgeEl = document.getElementById('sheetModalItemCountBadge');
+
+    let url = `/api/admin/sessions/${currentSessionId}/sheet`;
+    if (currentSetlistId) {
+        url += `?setlistId=${currentSetlistId}`;
+    }
+
+    return fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.success && Array.isArray(data.items)) {
+                if (itemBadgeEl) itemBadgeEl.textContent = `${data.items.length} Items`;
+                renderSessionSheet(data.items, data.total_lines || 0, highlightLineId);
+            } else {
+                if (typeof showToastNotification === 'function') showToastNotification('Failed to sync session sheet', 'error');
+            }
+            return data;
+        })
+        .catch(err => {
+            console.error('Error refreshing session sheet:', err);
+            if (typeof showToastNotification === 'function') showToastNotification('Connection error refreshing session sheet', 'error');
+        });
+}
+
+function openSessionSheetModal(sessionId, setlistId, encodedTitle, encodedSessionName, keepEditMode, highlightLineId) {
+    currentSessionId = parseInt(sessionId, 10);
+    currentSetlistId = setlistId ? parseInt(setlistId, 10) : null;
+    currentSheetTitle = safeDecodeURI(encodedTitle, 'Session Sheet');
+    currentSessionName = safeDecodeURI(encodedSessionName, 'Session');
+
+    if (!keepEditMode) {
+        isAbletonEditMode = false;
+    }
+
+    const modal = document.getElementById('setlistLyricsModal');
+    const titleEl = document.getElementById('sheetModalTitle');
+    const subtitleEl = document.getElementById('sheetModalSubtitle');
+    const itemBadgeEl = document.getElementById('sheetModalItemCountBadge');
+    const container = document.getElementById('sheetScrollContainer');
+
+    if (titleEl) titleEl.textContent = currentSheetTitle;
+    if (subtitleEl) {
+        subtitleEl.innerHTML = `Session: <strong>${escapeHtml(currentSessionName)}</strong>`;
+    }
+    if (itemBadgeEl) itemBadgeEl.textContent = 'Loading...';
+
+    // Update Ableton edit button state
+    updateAbletonToolbarUI();
+
+    if (container) {
+        container.innerHTML = `
+            <div style="text-align: center; padding: 4rem 1rem; color: #94a3b8;">
+                <i class="ri-loader-4-line ri-spin" style="font-size: 2.8rem; color: #c084fc; display: block; margin-bottom: 1rem;"></i>
+                <p style="font-size: 1rem; color: #fff;">Loading chords &amp; lyrics...</p>
+                <p style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">Synchronizing sequence &amp; Ableton beat positions</p>
+            </div>
+        `;
+    }
+
+    if (modal) {
+        modal.classList.add('active');
+        modal.classList.add('modal-open');
+    }
+
+    // Build URL: /api/admin/sessions/:id/sheet?setlistId=...
+    let url = `/api/admin/sessions/${sessionId}/sheet`;
+    if (setlistId) {
+        url += `?setlistId=${setlistId}`;
+    }
+
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.success && Array.isArray(data.items)) {
+                if (parseInt(currentSessionId, 10) === parseInt(sessionId, 10)) {
+                    if (itemBadgeEl) itemBadgeEl.textContent = `${data.items.length} Items`;
+
+                    // Update Setlist Select dropdown in modal
+                    const setlistSelect = document.getElementById('sheetModalSetlistSelect');
+                    if (setlistSelect && Array.isArray(data.setlists)) {
+                        setlistSelect.innerHTML = `<option value="">Full Session (All Setlists)</option>` +
+                            data.setlists.map(s => `<option value="${s.setlist_id}">Set ${s.set_order}: ${escapeHtml(s.setlist_name)}</option>`).join('');
+                        setlistSelect.value = setlistId ? String(setlistId) : '';
+                    }
+
+                    renderSessionSheet(data.items, data.total_lines || 0, highlightLineId);
+                }
+            } else {
+                if (container) {
+                    container.innerHTML = `
+                        <div style="text-align: center; padding: 4rem 1rem; color: #ef4444;">
+                            <i class="ri-error-warning-line" style="font-size: 3rem; display: block; margin-bottom: 1rem;"></i>
+                            <h4 style="color: #fff; margin-bottom: 6px;">Unable to load session sheet</h4>
+                            <p style="color: #f87171; font-size: 0.85rem;">${escapeHtml(data.error || 'Server returned an error fetching session_lines.')}</p>
+                            <button type="button" class="btn-neon-primary" onclick="triggerModalResync()" style="margin-top: 1rem; padding: 8px 16px;">
+                                <i class="ri-refresh-line"></i> <span>Re-Sync Now</span>
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+        })
+        .catch(err => {
+            console.error('Error fetching session sheet:', err);
+            if (container) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 4rem 1rem; color: #ef4444;">
+                        <i class="ri-error-warning-line" style="font-size: 3rem; display: block; margin-bottom: 1rem;"></i>
+                        <h4 style="color: #fff;">Connection error loading session_lines</h4>
+                        <p style="color: #94a3b8; font-size: 0.85rem;">Check your connection or try again.</p>
+                    </div>
+                `;
+            }
+        });
+}
+
+// Backward compatibility alias for any existing handlers
+function openSetlistLyricsModal(setlistId, encodedName) {
+    const firstSessionCard = document.querySelector('.session-card');
+    let sessId = 1;
+    if (firstSessionCard && firstSessionCard.id) {
+        const match = firstSessionCard.id.match(/\d+/);
+        if (match) sessId = parseInt(match[0], 10);
+    }
+    openSessionSheetModal(sessId, setlistId, encodedName, 'Active Session');
+}
+
+function closeSessionSheetModal() {
+    stopSheetAutoScroll();
+    const modal = document.getElementById('setlistLyricsModal');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.classList.remove('modal-open');
+    }
+}
+
+function onSheetModalSetlistChange(val) {
+    const sId = val ? parseInt(val, 10) : null;
+    openSessionSheetModal(currentSessionId, sId, sId ? 'Setlist Sheet' : 'All Setlists', currentSessionName, true);
+}
+function closeSetlistLyricsModal() {
+    closeSessionSheetModal();
+}
+
+function handleSetlistLyricsOverlayClick(e) {
+    if (e.target && e.target.id === 'setlistLyricsModal') {
+        closeSessionSheetModal();
+    }
+}
+
+function renderSessionSheet(items, totalLines, highlightLineId) {
+    const navStrip = document.getElementById('sheetNavStrip');
+    const container = document.getElementById('sheetScrollContainer');
+    if (!container) return;
+
+    window.currentSheetLinesMap = new Map();
+    window.currentSheetItemsList = items || [];
+
+    container.innerHTML = '';
+    if (navStrip) navStrip.innerHTML = '';
+
+    if (!items || items.length === 0) {
+        container.innerHTML = `
+            <div style="text-align: center; padding: 4rem 1.5rem; color: #64748b;">
+                <i class="ri-file-list-3-line" style="font-size: 3.5rem; opacity: 0.3; display: block; margin-bottom: 1rem;"></i>
+                <h4 style="color: #fff; font-size: 1.15rem; margin: 0 0 6px 0;">No Lines in <code>session_lines</code> Yet</h4>
+                <p style="font-size: 0.85rem; color: #94a3b8; max-width: 440px; margin: 0 auto 1.25rem auto;">
+                    This session has no setlists linked or the lines need to be synchronized from the setlist items.
+                </p>
+                <button type="button" class="btn-neon-primary" onclick="triggerModalResync()" style="padding: 8px 18px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
+                    <i class="ri-refresh-line"></i>
+                    <span>SYNC SESSION LINES NOW</span>
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    // Quick jump pills in nav strip
+    if (navStrip) {
+        const indexLabel = document.createElement('span');
+        indexLabel.style.cssText = 'font-size: 0.72rem; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;';
+        indexLabel.textContent = 'JUMP TO:';
+        navStrip.appendChild(indexLabel);
+
+        items.forEach((item, idx) => {
+            const pill = document.createElement('button');
+            pill.type = 'button';
+            pill.className = 'sheet-nav-pill';
+            const orderNum = idx + 1;
+            const title = item.section_name 
+                ? (item.song_title ? `${item.song_title} - ${item.section_name}` : item.section_name)
+                : (item.song_title || 'Track');
+            const icon = (item.item_type === 'CUSTOM_ARRANGEMENT' || item.item_type === 'CUSTOM' || item.item_type === 'IN_SONG_CUSTOM') 
+                ? 'ri-magic-line' 
+                : (item.item_type === 'TRANSITION' ? 'ri-swap-box-line' : 'ri-disc-line');
+
+            pill.innerHTML = `<i class="${icon}"></i> #${orderNum} ${escapeHtml(title)}`;
+            pill.onclick = () => scrollToSheetItem(`session-item-${orderNum}`);
+            navStrip.appendChild(pill);
+        });
+    }
+
+    // Render each item card
+    items.forEach((item, idx) => {
+        const orderNum = idx + 1;
+        const isCustom = (item.item_type === 'CUSTOM_ARRANGEMENT' || item.item_type === 'CUSTOM' || item.item_type === 'IN_SONG_CUSTOM');
+        const isTransition = item.item_type === 'TRANSITION';
+
+        const card = document.createElement('div');
+        card.className = 'sheet-item-card';
+        card.id = `session-item-${orderNum}`;
+
+        const headerBg = isTransition 
+            ? 'background: rgba(245, 158, 11, 0.12); border-bottom: 1px solid rgba(245, 158, 11, 0.35);'
+            : (isCustom ? 'background: rgba(16, 185, 129, 0.12); border-bottom: 1px solid rgba(16, 185, 129, 0.35);' : 'background: rgba(2, 6, 23, 0.85); border-bottom: 1px solid rgba(51, 65, 85, 0.5);');
+
+        const badgeColor = isTransition ? '#fbbf24' : (isCustom ? '#34d399' : '#c084fc');
+        const badgeText = isTransition ? 'TRANSITION' : (isCustom ? 'CUSTOM PART' : (item.section_name || 'SECTION'));
+
+        let linesHtml = '';
+        const lines = Array.isArray(item.lines) ? item.lines : [];
+
+        if (lines.length > 0) {
+            lines.forEach(l => {
+                const lineObj = {
+                    ...l,
+                    song_title: item.song_title || '',
+                    section_name: item.section_name || '',
+                    artist: item.artist || '',
+                    session_setlist_id: item.session_setlist_id,
+                    setlist_id: item.setlist_id,
+                    set_order: item.set_order,
+                    item_order: item.item_order
+                };
+                window.currentSheetLinesMap.set(l.session_line_id, lineObj);
+                window.currentSheetLinesMap.set(Number(l.session_line_id), lineObj);
+                window.currentSheetLinesMap.set(String(l.session_line_id), lineObj);
+
+                const chords = (l.chords_text || '').trim();
+                const lyrics = (l.lyrics_text || '').trim();
+                const hasAbleton = Boolean(l.ableton_position);
+                const isCustomLine = (l.source_line_id === null || l.source_line_id === undefined);
+
+                linesHtml += `
+                    <div class="sheet-line-pair" id="session-line-${l.session_line_id}">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px;">
+                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                <span class="sheet-line-num">Line #${l.line_order}</span>
+                                ${isCustomLine ? `<span style="font-size: 0.65rem; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.45); color: #34d399; padding: 1px 5px; border-radius: 4px; font-weight: 700;">CUSTOM</span>` : ''}
+                            </div>
+                            
+                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                <!-- Ableton Read Badge -->
+                                <div class="ableton-meta-container">
+                                    ${hasAbleton ? `
+                                        <span class="ableton-badge" title="Ableton Beat Position: ${escapeHtml(l.ableton_position)}">
+                                            <i class="ri-pulse-line"></i>
+                                            <span><strong style="color: #f59e0b;">POS:</strong> ${escapeHtml(l.ableton_position)}</span>
+                                        </span>
+                                    ` : ''}
+                                </div>
+
+                                <!-- Line Action Controls (Insert, Edit, Delete) -->
+                                <div class="sheet-line-actions">
+                                    <button type="button" class="btn-line-action add-below" onclick="openInsertLineModal(${l.session_line_id}); event.stopPropagation();" title="Insert new line relative to Line #${l.line_order}">
+                                        <i class="ri-add-line"></i> Line
+                                    </button>
+                                    <button type="button" class="btn-line-action edit-line" onclick="openEditLineModal(${l.session_line_id}); event.stopPropagation();" title="Edit Line #${l.line_order}">
+                                        <i class="ri-edit-line"></i>
+                                    </button>
+                                    <button type="button" class="btn-line-action delete-line" onclick="deleteSessionLine(${l.session_line_id}); event.stopPropagation();" title="Delete Line #${l.line_order}">
+                                        <i class="ri-delete-bin-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        ${chords ? `<div class="sheet-chord-line">${escapeHtml(chords)}</div>` : ''}
+                        ${lyrics ? `<div class="sheet-lyric-line">${escapeHtml(lyrics)}</div>` : ''}
+                        ${(!chords && !lyrics) ? `<div class="sheet-lyric-line" style="color: #64748b; font-style: italic;">[Instrumental / Break]</div>` : ''}
+
+                        <!-- Ableton Timing Editor Row (visible when Ableton Timings mode is active) -->
+                        <div class="ableton-timing-editor-row">
+                            <span style="font-size: 0.72rem; color: #fbbf24; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                                <i class="ri-pulse-line"></i> ABLETON BEAT POSITION:
+                            </span>
+                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                <input type="text" class="form-control ableton-pos-input" data-line-id="${l.session_line_id}" value="${escapeHtml(l.ableton_position || '')}" placeholder="e.g. 12.1, 12.2" style="width: 140px; height: 28px; font-size: 0.8rem; padding: 2px 8px; font-family: monospace; font-weight: 700; color: #fbbf24; background: rgba(0,0,0,0.4); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 6px;">
+                                <span style="font-size: 0.72rem; color: #94a3b8;">(Bar.Beat)</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        } else {
+            linesHtml = `<div style="padding: 12px; color: #64748b; font-style: italic; font-size: 0.85rem;">No lyrics or chords documented in this section.</div>`;
+        }
+
+        card.innerHTML = `
+            <div class="sheet-item-header" style="${headerBg}">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <span style="font-size: 0.72rem; background: rgba(0, 240, 255, 0.12); border: 1px solid rgba(0, 240, 255, 0.35); color: #00f0ff; padding: 2px 7px; border-radius: 5px; font-weight: 700; font-family: monospace;">
+                        SET ${item.set_order || 1}
+                    </span>
+                    <span style="font-size: 0.75rem; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-family: monospace;">
+                        #${orderNum}
+                    </span>
+                    <strong style="color: #fff; font-size: 1.05rem;">${escapeHtml(item.section_name ? (item.song_title ? `${item.song_title} - ${item.section_name}` : item.section_name) : (item.song_title || 'Track'))}</strong>
+                    <span style="font-size: 0.72rem; color: ${badgeColor}; border: 1px solid ${badgeColor}; padding: 1px 6px; border-radius: 4px; font-weight: 700;">
+                        ${escapeHtml(badgeText)}
+                    </span>
+                </div>
+                ${item.artist ? `<span style="font-size: 0.8rem; color: #94a3b8;"><i class="ri-user-voice-line"></i> ${escapeHtml(item.artist)}</span>` : ''}
+            </div>
+            <div class="sheet-item-body" style="padding: 12px 14px;">
+                ${linesHtml}
+                <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn-section-add-line" onclick="openInsertLineAtItemEndModal(${idx}); event.stopPropagation();" title="Add chord/lyric line to this section">
+                        <i class="ri-add-circle-line"></i> Add Line to ${escapeHtml(item.section_name || 'Section')}
+                    </button>
+                </div>
+            </div>
+        `;
+
+        container.appendChild(card);
+    });
+
+    if (isAbletonEditMode) {
+        container.classList.add('mode-ableton-edit');
+    } else {
+        container.classList.remove('mode-ableton-edit');
+    }
+
+    if (highlightLineId) {
+        setTimeout(() => {
+            const el = document.getElementById(`session-line-${highlightLineId}`);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.classList.add('line-flash-glow');
+            }
+        }, 180);
+    }
+}
+
+// ==========================================
+// SESSION LINE EDITOR MODAL FUNCTIONS
+// ==========================================
+
+/**
+ * Universal safe lookup for line data from in-memory Map, Items list, or DOM
+ */
+function getSheetLineData(lineId) {
+    if (lineId === undefined || lineId === null || lineId === '') return null;
+    const num = Number(lineId);
+    const str = String(lineId);
+
+    // 1. Try Map with raw, number, and string keys
+    if (window.currentSheetLinesMap) {
+        if (window.currentSheetLinesMap.has(lineId)) return window.currentSheetLinesMap.get(lineId);
+        if (!isNaN(num) && window.currentSheetLinesMap.has(num)) return window.currentSheetLinesMap.get(num);
+        if (window.currentSheetLinesMap.has(str)) return window.currentSheetLinesMap.get(str);
+    }
+
+    // 2. Fallback: Search inside window.currentSheetItemsList
+    if (window.currentSheetItemsList && Array.isArray(window.currentSheetItemsList)) {
+        for (const item of window.currentSheetItemsList) {
+            if (item && Array.isArray(item.lines)) {
+                const found = item.lines.find(x => x && (x.session_line_id == lineId || x.session_line_id == num));
+                if (found) {
+                    return {
+                        ...found,
+                        song_title: item.song_title || '',
+                        section_name: item.section_name || '',
+                        artist: item.artist || '',
+                        session_setlist_id: item.session_setlist_id,
+                        setlist_id: item.setlist_id,
+                        set_order: item.set_order,
+                        item_order: item.item_order
+                    };
+                }
+            }
+        }
+    }
+
+    // 3. Fallback: Extract directly from rendered DOM card
+    const lineEl = document.getElementById(`session-line-${lineId}`);
+    if (lineEl) {
+        const chordEl = lineEl.querySelector('.sheet-chord-line');
+        const lyricEl = lineEl.querySelector('.sheet-lyric-line');
+        const posInput = lineEl.querySelector('.ableton-pos-input');
+        const numEl = lineEl.querySelector('.sheet-line-num');
+        const orderNum = numEl ? parseInt(numEl.textContent.replace(/\D/g, ''), 10) : '';
+
+        // Find enclosing item card for title and section
+        const parentCard = lineEl.closest('.sheet-item-card');
+        const cardHeaderStrong = parentCard ? parentCard.querySelector('.sheet-item-header strong') : null;
+
+        return {
+            session_line_id: num || lineId,
+            line_order: orderNum || '',
+            chords_text: chordEl ? chordEl.textContent.trim() : '',
+            lyrics_text: lyricEl ? lyricEl.textContent.trim() : '',
+            ableton_position: posInput ? posInput.value.trim() : '',
+            song_title: cardHeaderStrong ? cardHeaderStrong.textContent.trim() : '',
+            section_name: ''
+        };
+    }
+
+    return null;
+}
+
+function openInsertLineModal(lineId) {
+    const lineData = getSheetLineData(lineId);
+    if (!lineData) {
+        showToastNotification(`Unable to locate Line #${lineId} in memory. Please refresh the sheet.`, 'error');
+        return;
+    }
+
+    document.getElementById('lineEditorMode').value = 'insert';
+    document.getElementById('lineEditorTargetLineId').value = lineData.session_line_id || lineId;
+    document.getElementById('lineEditorSessionSetlistId').value = lineData.session_setlist_id || '';
+    document.getElementById('lineEditorItemOrder').value = lineData.item_order || '';
+    document.getElementById('lineEditorSetlistId').value = lineData.setlist_id || '';
+    document.getElementById('lineEditorSetOrder').value = lineData.set_order || '';
+    document.getElementById('lineEditorSongTitle').value = lineData.song_title || '';
+    document.getElementById('lineEditorSectionName').value = lineData.section_name || '';
+    document.getElementById('lineEditorArtist').value = lineData.artist || '';
+
+    document.getElementById('lineEditorTitle').textContent = 'INSERT NEW LINE';
+    document.getElementById('lineEditorSubtitle').textContent = `Add chord/lyric line relative to Line #${lineData.line_order || lineId}`;
+    updateLineEditorSubmitButton('INSERT LINE', false);
+    document.getElementById('lineEditorIcon').className = 'ri-add-line';
+    document.getElementById('lineEditorPlacementGroup').style.display = 'block';
+
+    // Auto-select "Insert AFTER this line" by default
+    const radioAfter = document.querySelector('input[name="insert_placement"][value="after"]');
+    if (radioAfter) radioAfter.checked = true;
+
+    const contextBadge = document.getElementById('lineEditorContextBadge');
+    const contextSong = document.getElementById('lineEditorContextSong');
+    const contextPreview = document.getElementById('lineEditorContextPreview');
+
+    if (contextBadge) contextBadge.textContent = lineData.section_name || 'SECTION';
+    if (contextSong) contextSong.textContent = lineData.song_title || 'Track';
+    const previewTxt = (lineData.lyrics_text || lineData.chords_text || ('Line #' + (lineData.line_order || lineId)));
+    if (contextPreview) contextPreview.textContent = `Target: Line #${lineData.line_order || lineId} ("${previewTxt.substring(0, 45)}")`;
+
+    document.getElementById('lineEditorChords').value = '';
+    document.getElementById('lineEditorLyrics').value = '';
+    document.getElementById('lineEditorAbletonPos').value = '';
+
+    const modal = document.getElementById('sessionLineEditorModal');
+    if (modal) {
+        modal.classList.add('active');
+        modal.classList.add('modal-open');
+        setTimeout(() => {
+            const chordsInput = document.getElementById('lineEditorChords');
+            if (chordsInput) chordsInput.focus();
+        }, 80);
+    }
+}
+
+function updateLineEditorSubmitButton(text, isLoading) {
+    const btn = document.getElementById('lineEditorSubmitBtn');
+    if (!btn) return;
+    btn.disabled = !!isLoading;
+    const icon = isLoading ? 'ri-loader-4-line ri-spin' : 'ri-check-line';
+    btn.innerHTML = `<i class="${icon}"></i> <span id="lineEditorSubmitText">${escapeHtml(text || 'SAVE CHANGES')}</span>`;
+}
+
+function openInsertLineAtItemEndModal(itemIndex) {
+    const idx = parseInt(itemIndex, 10);
+    let item = (window.currentSheetItemsList && window.currentSheetItemsList[idx]) ? window.currentSheetItemsList[idx] : null;
+    if (!item && window.currentSheetItemsList && window.currentSheetItemsList[itemIndex]) {
+        item = window.currentSheetItemsList[itemIndex];
+    }
+    if (!item) {
+        showToastNotification(`Section #${itemIndex} not found. Please refresh the sheet.`, 'error');
+        return;
+    }
+
+    const lines = Array.isArray(item.lines) ? item.lines : [];
+    const lastLine = lines.length > 0 ? lines[lines.length - 1] : null;
+
+    document.getElementById('lineEditorMode').value = 'insert';
+    document.getElementById('lineEditorTargetLineId').value = lastLine ? lastLine.session_line_id : '';
+    document.getElementById('lineEditorSessionSetlistId').value = item.session_setlist_id || '';
+    document.getElementById('lineEditorItemOrder').value = item.item_order || (idx + 1);
+    document.getElementById('lineEditorSetlistId').value = item.setlist_id || '';
+    document.getElementById('lineEditorSetOrder').value = item.set_order || 1;
+    document.getElementById('lineEditorSongTitle').value = item.song_title || '';
+    document.getElementById('lineEditorSectionName').value = item.section_name || '';
+    document.getElementById('lineEditorArtist').value = item.artist || '';
+
+    document.getElementById('lineEditorTitle').textContent = 'ADD LINE TO SECTION';
+    document.getElementById('lineEditorSubtitle').textContent = `Add new line to: ${item.song_title || item.section_name || 'Section'}`;
+    updateLineEditorSubmitButton('ADD TO SECTION', false);
+    document.getElementById('lineEditorIcon').className = 'ri-add-circle-line';
+    document.getElementById('lineEditorPlacementGroup').style.display = 'none';
+
+    // Auto-select "Insert AFTER this line"
+    const radioAfter = document.querySelector('input[name="insert_placement"][value="after"]');
+    if (radioAfter) radioAfter.checked = true;
+
+    const contextBadge = document.getElementById('lineEditorContextBadge');
+    const contextSong = document.getElementById('lineEditorContextSong');
+    const contextPreview = document.getElementById('lineEditorContextPreview');
+
+    if (contextBadge) contextBadge.textContent = item.section_name || 'SECTION';
+    if (contextSong) contextSong.textContent = item.song_title || 'Track';
+    if (contextPreview) {
+        if (lastLine) {
+            contextPreview.textContent = `Adding new line after Line #${lastLine.line_order} in ${item.section_name || 'Section'}`;
+        } else {
+            contextPreview.textContent = `Adding new line to empty section: ${item.section_name || 'Section'}`;
+        }
+    }
+
+    document.getElementById('lineEditorChords').value = '';
+    document.getElementById('lineEditorLyrics').value = '';
+    document.getElementById('lineEditorAbletonPos').value = '';
+
+    const modal = document.getElementById('sessionLineEditorModal');
+    if (modal) {
+        modal.classList.add('active');
+        modal.classList.add('modal-open');
+        setTimeout(() => {
+            const chordsInput = document.getElementById('lineEditorChords');
+            if (chordsInput) chordsInput.focus();
+        }, 80);
+    }
+}
+
+function openEditLineModal(lineId) {
+    const lineData = getSheetLineData(lineId);
+    if (!lineData) {
+        showToastNotification(`Unable to locate Line #${lineId} in memory. Please refresh the sheet.`, 'error');
+        return;
+    }
+
+    document.getElementById('lineEditorMode').value = 'update';
+    document.getElementById('lineEditorTargetLineId').value = lineData.session_line_id || lineId;
+
+    document.getElementById('lineEditorTitle').textContent = `EDIT LINE #${lineData.line_order || lineId}`;
+    document.getElementById('lineEditorSubtitle').textContent = `Modify chord/lyric content of this line`;
+    updateLineEditorSubmitButton('SAVE CHANGES', false);
+    document.getElementById('lineEditorIcon').className = 'ri-edit-line';
+    document.getElementById('lineEditorPlacementGroup').style.display = 'none';
+
+    const contextBadge = document.getElementById('lineEditorContextBadge');
+    const contextSong = document.getElementById('lineEditorContextSong');
+    const contextPreview = document.getElementById('lineEditorContextPreview');
+
+    if (contextBadge) contextBadge.textContent = lineData.section_name || 'SECTION';
+    if (contextSong) contextSong.textContent = lineData.song_title || 'Track';
+    if (contextPreview) contextPreview.textContent = `Editing Line #${lineData.line_order || lineId}`;
+
+    document.getElementById('lineEditorChords').value = lineData.chords_text || '';
+    document.getElementById('lineEditorLyrics').value = lineData.lyrics_text || '';
+    document.getElementById('lineEditorAbletonPos').value = lineData.ableton_position || '';
+
+    const modal = document.getElementById('sessionLineEditorModal');
+    if (modal) {
+        modal.classList.add('active');
+        modal.classList.add('modal-open');
+        setTimeout(() => {
+            const chordsInput = document.getElementById('lineEditorChords');
+            if (chordsInput) chordsInput.focus();
+        }, 80);
+    }
+}
+
+function closeSessionLineEditorModal() {
+    const modal = document.getElementById('sessionLineEditorModal');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.classList.remove('modal-open');
+    }
+}
+
+function handleLineEditorOverlayClick(e) {
+    if (e.target && e.target.id === 'sessionLineEditorModal') {
+        closeSessionLineEditorModal();
+    }
+}
+
+function handleSessionLineFormSubmit(e) {
+    e.preventDefault();
+    if (!currentSessionId) {
+        const firstCard = document.querySelector('.session-card');
+        if (firstCard && firstCard.id) {
+            const m = firstCard.id.match(/\d+/);
+            if (m) currentSessionId = parseInt(m[0], 10);
+        }
+    }
+    if (!currentSessionId) {
+        showToastNotification('Session ID is missing. Please reopen the session sheet.', 'error');
+        return;
+    }
+
+    const mode = document.getElementById('lineEditorMode').value;
+    const targetLineId = document.getElementById('lineEditorTargetLineId').value;
+    const chords = document.getElementById('lineEditorChords').value.trim();
+    const lyrics = document.getElementById('lineEditorLyrics').value.trim();
+    const pos = document.getElementById('lineEditorAbletonPos').value.trim();
+
+    if (!chords && !lyrics && !pos) {
+        showToastNotification('Please enter chords, lyrics, or an Ableton beat position', 'error');
+        return;
+    }
+
+    updateLineEditorSubmitButton('Saving...', true);
+
+    if (mode === 'insert') {
+        const placement = document.querySelector('input[name="insert_placement"]:checked')?.value || 'after';
+        const payload = {
+            target_session_line_id: targetLineId ? parseInt(targetLineId, 10) : null,
+            insert_position: placement,
+            chords_text: chords,
+            lyrics_text: lyrics,
+            ableton_position: pos,
+            session_setlist_id: document.getElementById('lineEditorSessionSetlistId').value,
+            item_order: document.getElementById('lineEditorItemOrder').value,
+            setlist_id: document.getElementById('lineEditorSetlistId').value,
+            set_order: document.getElementById('lineEditorSetOrder').value,
+            song_title: document.getElementById('lineEditorSongTitle').value,
+            section_name: document.getElementById('lineEditorSectionName').value,
+            artist: document.getElementById('lineEditorArtist').value
+        };
+
+        fetch(`/api/admin/sessions/${currentSessionId}/lines/insert`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            updateLineEditorSubmitButton('ADD LINE', false);
+            if (data && data.success) {
+                closeSessionLineEditorModal();
+                showToastNotification('New line successfully added to session sheet!', 'success');
+                refreshSessionSheet(data.newLineId);
+            } else {
+                showToastNotification(data.error || 'Failed to insert line', 'error');
+            }
+        })
+        .catch(err => {
+            console.error('Error inserting line:', err);
+            updateLineEditorSubmitButton('ADD LINE', false);
+            showToastNotification('Network error inserting line', 'error');
+        });
+    } else {
+        // mode === 'update'
+        const payload = {
+            session_line_id: parseInt(targetLineId, 10),
+            chords_text: chords,
+            lyrics_text: lyrics,
+            ableton_position: pos
+        };
+
+        fetch(`/api/admin/sessions/${currentSessionId}/lines/update`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            updateLineEditorSubmitButton('SAVE CHANGES', false);
+            if (data && data.success) {
+                closeSessionLineEditorModal();
+                showToastNotification('Line successfully updated!', 'success');
+                refreshSessionSheet(parseInt(targetLineId, 10));
+            } else {
+                showToastNotification(data.error || 'Failed to update line', 'error');
+            }
+        })
+        .catch(err => {
+            console.error('Error updating line:', err);
+            updateLineEditorSubmitButton('SAVE CHANGES', false);
+            showToastNotification('Network error updating line', 'error');
+        });
+    }
+}
+
+function deleteSessionLine(lineId) {
+    if (!currentSessionId) return;
+    const lineData = getSheetLineData(lineId);
+    const lineOrder = lineData ? (lineData.line_order || lineId) : lineId;
+
+    if (!confirm(`Are you sure you want to delete Line #${lineOrder}? This cannot be undone.`)) {
+        return;
+    }
+
+    fetch(`/api/admin/sessions/${currentSessionId}/lines/delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_line_id: lineId })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.success) {
+            showToastNotification(`Line #${lineOrder} successfully deleted!`, 'success');
+            refreshSessionSheet();
+        } else {
+            showToastNotification(data.error || 'Failed to delete line', 'error');
+        }
+    })
+    .catch(err => {
+        console.error('Error deleting line:', err);
+        showToastNotification('Network error deleting line', 'error');
+    });
+}
+
+function scrollToSheetItem(elementId) {
+    const el = document.getElementById(elementId);
+    if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+function setSheetViewMode(mode) {
+    const container = document.getElementById('sheetScrollContainer');
+    const buttons = document.querySelectorAll('.sheet-mode-btn');
+    if (!container) return;
+
+    buttons.forEach(btn => {
+        if (btn.getAttribute('data-mode') === mode) {
+            btn.classList.add('active');
+            btn.style.background = 'rgba(168, 85, 247, 0.3)';
+            btn.style.color = '#e9d5ff';
+        } else {
+            btn.classList.remove('active');
+            btn.style.background = 'transparent';
+            btn.style.color = '#94a3b8';
+        }
+    });
+
+    container.classList.remove('mode-lyrics-only', 'mode-chords-only');
+    if (mode === 'lyrics') {
+        container.classList.add('mode-lyrics-only');
+    } else if (mode === 'chords') {
+        container.classList.add('mode-chords-only');
+    }
+}
+
+function toggleAbletonEditorMode() {
+    isAbletonEditMode = !isAbletonEditMode;
+    const container = document.getElementById('sheetScrollContainer');
+    if (container) {
+        if (isAbletonEditMode) {
+            container.classList.add('mode-ableton-edit');
+        } else {
+            container.classList.remove('mode-ableton-edit');
+        }
+    }
+    updateAbletonToolbarUI();
+}
+
+function updateAbletonToolbarUI() {
+    const toggleBtn = document.getElementById('sheetAbletonToggleBtn');
+    const toggleText = document.getElementById('sheetAbletonToggleText');
+    const saveBtn = document.getElementById('sheetAbletonSaveBtn');
+
+    if (toggleBtn && toggleText) {
+        if (isAbletonEditMode) {
+            toggleBtn.style.background = 'rgba(245, 158, 11, 0.35)';
+            toggleBtn.style.borderColor = '#fbbf24';
+            toggleBtn.style.color = '#fff';
+            toggleText.textContent = 'Close Ableton Editor';
+        } else {
+            toggleBtn.style.background = 'rgba(245, 158, 11, 0.15)';
+            toggleBtn.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+            toggleBtn.style.color = '#fbbf24';
+            toggleText.textContent = 'Ableton Timings';
+        }
+    }
+
+    if (saveBtn) {
+        saveBtn.style.display = isAbletonEditMode ? 'inline-flex' : 'none';
+    }
+}
+
+function saveAbletonTimings() {
+    if (!currentSessionId) return;
+
+    const saveBtn = document.getElementById('sheetAbletonSaveBtn');
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> <span>Saving...</span>';
+    }
+
+    const posInputs = document.querySelectorAll('.ableton-pos-input');
+    const updates = [];
+
+    posInputs.forEach(posEl => {
+        const lineId = posEl.getAttribute('data-line-id');
+        updates.push({
+            session_line_id: lineId,
+            ableton_position: posEl.value.trim()
+        });
+    });
+
+    fetch(`/api/admin/sessions/${currentSessionId}/lines/save-positions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lines: updates })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="ri-save-line"></i> <span>SAVE TIMINGS</span>';
+        }
+
+        if (data && data.success) {
+            showToastNotification(`Ableton timings successfully saved for ${data.updatedCount} lines!`, 'success');
+            // Refresh sheet keeping Ableton edit mode state
+            refreshSessionSheet().then(() => {
+                if (isAbletonEditMode) updateAbletonToolbarUI();
+            });
+        } else {
+            showToastNotification(data.error || 'Failed to save Ableton timings', 'error');
+        }
+    })
+    .catch(err => {
+        console.error('Error saving Ableton timings:', err);
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="ri-save-line"></i> <span>SAVE TIMINGS</span>';
+        }
+        showToastNotification('Network error while saving Ableton timings', 'error');
+    });
+}
+
+function triggerModalResync() {
+    if (!currentSessionId) return;
+
+    const resyncBtn = document.getElementById('sheetModalResyncBtn');
+    if (resyncBtn) {
+        resyncBtn.disabled = true;
+        resyncBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i>';
+    }
+
+    fetch(`/api/admin/sessions/${currentSessionId}/sync`, { method: 'POST' })
+        .then(res => {
+            if (resyncBtn) {
+                resyncBtn.disabled = false;
+                resyncBtn.innerHTML = '<i class="ri-refresh-line"></i> <span>SYNC</span>';
+            }
+            showToastNotification('Synchronized session lines from setlists!', 'success');
+            refreshSessionSheet();
+        })
+        .catch(err => {
+            console.error('Error triggering sync:', err);
+            if (resyncBtn) {
+                resyncBtn.disabled = false;
+                resyncBtn.innerHTML = '<i class="ri-refresh-line"></i> <span>SYNC</span>';
+            }
+            showToastNotification('Failed to synchronize session lines', 'error');
+        });
+}
+
+function adjustSheetFontSize(delta) {
+    currentFontSizePercent = Math.max(70, Math.min(160, currentFontSizePercent + delta * 10));
+    const indicator = document.getElementById('sheetFontSizeIndicator');
+    if (indicator) indicator.textContent = currentFontSizePercent + '%';
+
+    const container = document.getElementById('sheetScrollContainer');
+    if (container) {
+        const chordLines = container.querySelectorAll('.sheet-chord-line');
+        const lyricLines = container.querySelectorAll('.sheet-lyric-line');
+
+        chordLines.forEach(l => {
+            l.style.fontSize = (1.02 * (currentFontSizePercent / 100)) + 'rem';
+        });
+        lyricLines.forEach(l => {
+            l.style.fontSize = (1.08 * (currentFontSizePercent / 100)) + 'rem';
+        });
+    }
+}
+
+function toggleSheetColumns() {
+    isTwoColumn = !isTwoColumn;
+    const container = document.getElementById('sheetScrollContainer');
+    const btn = document.getElementById('sheetLayoutToggleBtn');
+    if (!container) return;
+
+    if (isTwoColumn) {
+        container.classList.add('sheet-two-col');
+        if (btn) btn.innerHTML = '<i class="ri-layout-line"></i> <span>1-Col</span>';
+    } else {
+        container.classList.remove('sheet-two-col');
+        if (btn) btn.innerHTML = '<i class="ri-layout-grid-line"></i> <span>2-Col</span>';
+    }
+}
+
+function toggleSheetAutoScroll() {
+    if (isAutoScrolling) {
+        stopSheetAutoScroll();
+    } else {
+        startSheetAutoScroll();
+    }
+}
+
+function startSheetAutoScroll() {
+    const container = document.getElementById('sheetScrollContainer');
+    if (!container) return;
+
+    isAutoScrolling = true;
+    const btn = document.getElementById('sheetAutoScrollBtn');
+    const icon = document.getElementById('sheetAutoScrollIcon');
+    const text = document.getElementById('sheetAutoScrollText');
+
+    if (btn) {
+        btn.style.background = 'rgba(239, 68, 68, 0.2)';
+        btn.style.borderColor = 'rgba(239, 68, 68, 0.5)';
+        btn.style.color = '#f87171';
+    }
+    if (icon) icon.className = 'ri-pause-line';
+    if (text) text.textContent = 'Pause Scroll';
+
+    autoScrollInterval = setInterval(() => {
+        container.scrollTop += 1;
+        if (container.scrollTop + container.clientHeight >= container.scrollHeight - 5) {
+            stopSheetAutoScroll();
+        }
+    }, 45);
+}
+
+function stopSheetAutoScroll() {
+    isAutoScrolling = false;
+    if (autoScrollInterval) {
+        clearInterval(autoScrollInterval);
+        autoScrollInterval = null;
+    }
+
+    const btn = document.getElementById('sheetAutoScrollBtn');
+    const icon = document.getElementById('sheetAutoScrollIcon');
+    const text = document.getElementById('sheetAutoScrollText');
+
+    if (btn) {
+        btn.style.background = 'rgba(16, 185, 129, 0.15)';
+        btn.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+        btn.style.color = '#34d399';
+    }
+    if (icon) icon.className = 'ri-play-line';
+    if (text) text.textContent = 'Auto-Scroll';
+}
+
+// Floating Toast Notification (Right Side Popup without emojis)
+function showToastNotification(message, type) {
+    if (typeof window.showToastNotification === 'function' && window.showToastNotification !== showToastNotification) {
+        window.showToastNotification(message, type || 'success');
+        return;
+    }
+    let toast = document.getElementById('stageToastNotification');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'stageToastNotification';
+        toast.className = 'stage-toast-notice';
+        document.body.appendChild(toast);
+    }
+    toast.classList.remove('toast-slide-out');
+    toast.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
+            <i class="ri-checkbox-circle-fill" style="color: #34d399; font-size: 1.35rem; filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.55));"></i>
+            <span style="font-size: 0.9rem; font-weight: 600; line-height: 1.4; color: #fff;">${message}</span>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); color: #94a3b8; font-size: 1.15rem; cursor: pointer; border-radius: 8px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; margin-left: 10px;">
+            <i class="ri-close-line"></i>
+        </button>
+    `;
+    toast.style.display = 'flex';
+    toast.style.opacity = '1';
+    toast.style.transform = 'translateX(0)';
+
+    if (window.__toastTimeout) clearTimeout(window.__toastTimeout);
+    window.__toastTimeout = setTimeout(() => {
+        if (window.dismissToastPopup) {
+            window.dismissToastPopup(toast);
+        } else {
+            toast.classList.add('toast-slide-out');
+            setTimeout(() => { toast.style.display = 'none'; }, 380);
+        }
+    }, 4200);
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+</script>
+
+<%- include('partials/footer', { isAdminPage: true }) %>

@@ -1,0 +1,98 @@
+<!-- ============================================================
+     ADMIN PORTAL SIDEBAR PARTIAL
+     Diaz Pathi Playback Systems
+     ============================================================ -->
+<aside class="admin-sidebar" id="adminSidebar">
+    <!-- Mobile Sidebar Close Button -->
+    <div class="admin-sidebar-header">
+        <div class="admin-sidebar-brand">
+            <div class="admin-brand-icon">
+                <i class="ri-sound-module-fill"></i>
+            </div>
+            <div>
+                <span class="admin-brand-title">NEON VIBES</span>
+            </div>
+        </div>
+        <button type="button" class="admin-sidebar-close-btn" onclick="toggleAdminSidebar(false)" aria-label="Close Sidebar">
+            <i class="ri-close-line"></i>
+        </button>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav class="admin-sidebar-nav">
+        <!-- Section: Overview / Dashboard -->
+        <a href="/admin" class="admin-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'dashboard') ? 'active' : '' %>">
+            <div class="admin-nav-icon">
+                <i class="ri-dashboard-3-line"></i>
+            </div>
+            <span class="admin-nav-label">Dashboard</span>
+            <% if (typeof activeTab !== 'undefined' && activeTab === 'dashboard') { %>
+                <span class="admin-nav-indicator"></span>
+            <% } %>
+        </a>
+
+        <!-- Section 1: Manage Players -->
+        <a href="/admin/players" class="admin-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'players') ? 'active' : '' %>">
+            <div class="admin-nav-icon">
+                <i class="ri-team-line"></i>
+            </div>
+            <span class="admin-nav-label">Manage Players</span>
+            <% if (typeof activeTab !== 'undefined' && activeTab === 'players') { %>
+                <span class="admin-nav-indicator"></span>
+            <% } %>
+        </a>
+
+        <!-- Section 2: Manage Sessions -->
+        <a href="/admin/sessions" class="admin-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'sessions') ? 'active' : '' %>">
+            <div class="admin-nav-icon">
+                <i class="ri-calendar-event-line"></i>
+            </div>
+            <span class="admin-nav-label">Manage Sessions</span>
+            <% if (typeof activeTab !== 'undefined' && activeTab === 'sessions') { %>
+                <span class="admin-nav-indicator"></span>
+            <% } %>
+        </a>
+
+        <!-- Section 3: Manage Setlists -->
+        <a href="/admin/setlists" class="admin-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'setlists') ? 'active' : '' %>">
+            <div class="admin-nav-icon">
+                <i class="ri-play-list-2-line"></i>
+            </div>
+            <span class="admin-nav-label">Manage Setlists</span>
+            <% if (typeof activeTab !== 'undefined' && activeTab === 'setlists') { %>
+                <span class="admin-nav-indicator"></span>
+            <% } %>
+        </a>
+
+        <!-- Section 4: Manage Songs Database -->
+        <a href="/admin/songs" class="admin-nav-item <%= (typeof activeTab !== 'undefined' && activeTab === 'songs') ? 'active' : '' %>">
+            <div class="admin-nav-icon">
+                <i class="ri-music-2-line"></i>
+            </div>
+            <span class="admin-nav-label">Manage Songs Database</span>
+            <% if (typeof activeTab !== 'undefined' && activeTab === 'songs') { %>
+                <span class="admin-nav-indicator"></span>
+            <% } %>
+        </a>
+    </nav>
+
+    <!-- Bottom Pinned Section: System Settings (Separated at screen bottom) -->
+    <div class="admin-sidebar-bottom">
+        <a href="/admin/settings" class="admin-nav-item admin-nav-settings <%= (typeof activeTab !== 'undefined' && activeTab === 'settings') ? 'active' : '' %>" id="sidebarSettingsItem">
+            <div class="admin-nav-icon">
+                <i class="ri-settings-4-line"></i>
+            </div>
+            <span class="admin-nav-label">Settings</span>
+
+            <% if (typeof isMidiConfigured !== 'undefined' && !isMidiConfigured) { %>
+                <span class="admin-sidebar-midi-warn-dot" title="MIDI Ports Not Configured! Click to configure.">
+                    <i class="ri-alert-fill"></i>
+                </span>
+            <% } %>
+
+            <% if (typeof activeTab !== 'undefined' && activeTab === 'settings') { %>
+                <span class="admin-nav-indicator"></span>
+            <% } %>
+        </a>
+    </div>
+</aside>

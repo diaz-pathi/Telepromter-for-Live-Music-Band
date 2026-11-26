@@ -1,0 +1,547 @@
+<%- include('partials/header', { pageTitle: (mode === 'edit' ? 'Edit Chords (Line by Line)' : 'Insert Chords (Line by Line)') + ' - ' + song.title + ' - Neon Vibes Admin', isAdminPage: true }) %>
+
+<div class="admin-wrapper">
+    <!-- Admin Portal Sidebar -->
+    <%- include('partials/admin-sidebar', { activeTab: 'songs' }) %>
+
+    <!-- Main Content Area -->
+    <main class="admin-main">
+        <!-- Top Action Bar -->
+        <div class="admin-topbar">
+            <div class="admin-topbar-left">
+                <button type="button" class="admin-mobile-toggle" onclick="toggleAdminSidebar(true)">
+                    <i class="ri-menu-2-line"></i>
+                    <span>MENU</span>
+                </button>
+                <div class="admin-page-breadcrumb">
+                    <a href="/admin/songs" style="color: var(--text-dim); text-decoration: none;">SONGS DATABASE</a>
+                    <i class="ri-arrow-right-s-line" style="color: var(--text-dim); font-size: 0.85rem;"></i>
+                    <span style="color: #c084fc; font-weight: 700;"><%= (mode === 'edit' ? 'EDIT CHORDS (LINE BY LINE)' : 'INSERT CHORDS (LINE BY LINE)') %></span>
+                </div>
+            </div>
+
+            <!-- Right Corner: Wi-Fi Connect, Admin Username & Logout -->
+            <div class="admin-topbar-right">
+                <!-- Wi-Fi & Device Connection Details Button -->
+                <button type="button" class="btn-topbar-wifi" onclick="openNetworkConnectModal()" title="Wi-Fi Router & Device Access Links">
+                    <i class="ri-wifi-line"></i>
+                    <span>WI-FI CONNECT</span>
+                </button>
+
+                <a href="/admin/songs" class="btn-topbar-stage" style="border-color: rgba(168, 85, 247, 0.4); color: #c084fc;">
+                    <i class="ri-arrow-left-line"></i>
+                    <span>BACK TO SONGS</span>
+                </a>
+
+                <div class="admin-user-tag">
+                    <div class="admin-user-avatar">
+                        <i class="ri-user-star-fill"></i>
+                    </div>
+                    <div class="admin-user-meta">
+                        <span class="admin-user-username">
+                            <%= (typeof adminUser !== 'undefined' && adminUser) ? adminUser : ((typeof adminName !== 'undefined' && adminName) ? adminName : 'Admin') %>
+                        </span>
+                        <span class="admin-user-role-label">
+                            <span class="live-dot" style="width: 5px; height: 5px; display: inline-block;"></span> ADMIN
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Logout Button (Icon only) -->
+                <button type="button" class="btn-topbar-logout" onclick="toggleLogoutModal(true)" title="Sign Out of Admin Console" style="width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; border-radius: 50%;">
+                    <i class="ri-logout-box-r-line"></i>
+                </button>
+            </div>
+        </div>
+
+        <% if (typeof success !== 'undefined' && success) { %>
+            <div class="alert-success-banner" id="successBanner" style="border-color: rgba(168, 85, 247, 0.5); box-shadow: 0 0 20px rgba(168, 85, 247, 0.2);">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="ri-checkbox-circle-fill" style="font-size: 1.3rem; color: #c084fc;"></i>
+                    <span><%= success %></span>
+                </div>
+                <button type="button" onclick="document.getElementById('successBanner').remove()" style="background: none; border: none; color: #94a3b8; font-size: 1.1rem; cursor: pointer;">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+        <% } %>
+
+        <!-- Song Info Header Banner -->
+        <div class="dash-widget" style="margin-top: 0; background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(20, 10, 36, 0.95) 100%); border-color: rgba(168, 85, 247, 0.4);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                        <span class="song-id-badge" style="border-color: rgba(168, 85, 247, 0.4); color: #c084fc; background: rgba(168, 85, 247, 0.1);">TRACK #<%= song.song_id %></span>
+                        <% if (mode === 'edit') { %>
+                            <span class="status-badge-lit-chords"><i class="ri-edit-2-line"></i> EDIT MODE</span>
+                        <% } else { %>
+                            <span class="status-badge-normal-chords"><i class="ri-add-line"></i> INSERT MODE</span>
+                        <% } %>
+                        <span class="status-badge-norm-info"><i class="ri-list-ordered"></i> NORMALIZED DB</span>
+                    </div>
+                    <h1 style="font-family: 'Noto Sans Sinhala', var(--font-display); font-size: 1.8rem; font-weight: 800; color: #fff; margin-bottom: 4px; letter-spacing: normal; line-height: 1.4;">
+                        <%= song.title %>
+                    </h1>
+                    <p style="color: #c084fc; font-size: 0.95rem; font-weight: 600;">
+                        <i class="ri-user-voice-line"></i> <%= song.artist || 'Unknown Artist' %>
+                    </p>
+                </div>
+
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <span class="tag-bpm" style="font-size: 0.85rem; padding: 6px 12px;"><i class="ri-speed-up-line"></i> <%= song.default_bpm %> BPM</span>
+                    <span class="tag-key" style="font-size: 0.85rem; padding: 6px 12px;"><i class="ri-key-line"></i> Key: <%= song.default_key %></span>
+                    <span class="tag-meter" style="font-size: 0.85rem; padding: 6px 12px;"><i class="ri-time-line"></i> <%= song.time_signature || '4/4' %></span>
+                    <a href="/admin/songs/<%= song.song_id %>/lyrics" class="btn-editor-switch" style="border-color: rgba(0, 240, 255, 0.4); color: #00f0ff;" title="Open Lyrics View for this song">
+                        <i class="ri-file-text-line"></i>
+                        <span>SWITCH TO LYRICS</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- SONG SECTIONS & LINE BY LINE CHORDS -->
+        <div class="dash-widget">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1.25rem;">
+                <div class="dash-widget-title" style="margin: 0; padding: 0; border: none;">
+                    <i class="ri-sound-module-line" style="color: #c084fc;"></i>
+                    <span>SONG SECTIONS & LINE-BY-LINE CHORDS (<%= sequences.length %> Sections)</span>
+                </div>
+                <div style="font-size: 0.82rem; color: var(--text-dim);">
+                    <i class="ri-information-line"></i> <code>song_sequences.sequence_number</code> = Section Order | <code>section_lines.order_number</code> = Line Order
+                </div>
+            </div>
+
+            <% if (sequences && sequences.length > 0) { %>
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    <% sequences.forEach(function(seq) { %>
+                        <div class="sequence-section-card chord-theme-card" id="sequence-card-<%= seq.sequence_id %>">
+                            <!-- Section Header Bar -->
+                            <div class="sequence-card-header">
+                                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                    <span class="sequence-num-badge badge-purple">
+                                        <i class="ri-play-list-line"></i> SEQ #<%= seq.sequence_number %>
+                                    </span>
+                                    <h3 class="sequence-title"><%= seq.section_type %></h3>
+                                    <span class="sequence-lines-count"><%= seq.lines ? seq.lines.length : 0 %> chord lines</span>
+                                </div>
+
+                                <!-- Sequence Quick Controls (Save All Chords / Edit / Delete) -->
+                                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                    <% if (seq.lines && seq.lines.length > 0) { %>
+                                        <button type="button" 
+                                                class="btn-save-all-lines btn-save-all-purple" 
+                                                id="btn-save-seq-<%= seq.sequence_id %>"
+                                                onclick="saveAllSectionLines(<%= song.song_id %>, <%= seq.sequence_id %>, 'chords', this)" 
+                                                title="Save all <%= seq.lines.length %> chord edits in this section to database at once">
+                                            <i class="ri-save-3-line"></i>
+                                            <span>SAVE ALL CHORDS (<%= seq.lines.length %>)</span>
+                                        </button>
+                                    <% } %>
+
+                                    <details class="dropdown-quick-edit">
+                                        <summary class="btn-seq-toggle btn-seq-toggle-purple" title="Edit Section Order or Name">
+                                            <i class="ri-edit-line"></i> Rename / Order
+                                        </summary>
+                                        <div class="dropdown-quick-content">
+                                            <form action="/api/admin/songs/<%= song.song_id %>/sequences/edit/<%= seq.sequence_id %>" method="POST">
+                                                <input type="hidden" name="return_to" value="chords">
+                                                <div style="margin-bottom: 8px;">
+                                                    <label class="form-label" style="font-size: 0.72rem;">Section Name</label>
+                                                    <input type="text" name="section_type" value="<%= seq.section_type %>" class="form-control" style="padding: 5px 8px; font-size: 0.82rem;" list="sectionPresets" required>
+                                                </div>
+                                                <div style="margin-bottom: 10px;">
+                                                    <label class="form-label" style="font-size: 0.72rem;">Sequence Order #</label>
+                                                    <input type="number" name="sequence_number" value="<%= seq.sequence_number %>" min="1" max="99" class="form-control" style="padding: 5px 8px; font-size: 0.82rem;" required>
+                                                </div>
+                                                <button type="submit" class="btn-save-section" style="width: 100%; justify-content: center; padding: 6px;">
+                                                    <i class="ri-save-line"></i> Update Section
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </details>
+
+                                    <button type="button" class="btn-delete-section" 
+                                        onclick="openConfirmDeleteModal('/api/admin/songs/<%= song.song_id %>/sequences/delete/<%= seq.sequence_id %>', 'DELETE SECTION', '<%= encodeURIComponent('Delete section &quot;' + (seq.section_type || '').replace(/&quot;/g, '') + '&quot; and all its lines?') %>', 'YES, DELETE SECTION', 'chords')" 
+                                        title="Delete section and all lines">
+                                        <i class="ri-delete-bin-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Lines List (Line-by-Line Chords) -->
+                            <div class="sequence-lines-body">
+                                <% if (seq.lines && seq.lines.length > 0) { %>
+                                    <div class="lines-list-container">
+                                        <% seq.lines.forEach(function(line) { %>
+                                            <div class="line-item-row chord-row" id="line-row-<%= line.line_id %>" data-line-id="<%= line.line_id %>">
+                                                <!-- Edit Line Form -->
+                                                <form action="/api/admin/songs/<%= song.song_id %>/lines/edit/<%= line.line_id %>" method="POST" class="line-edit-form" onsubmit="return handleSingleLineSubmit(event, <%= song.song_id %>, <%= line.line_id %>, <%= seq.sequence_id %>, 'chords')">
+                                                    <input type="hidden" name="return_to" value="chords">
+                                                    <input type="hidden" name="line_id" value="<%= line.line_id %>">
+
+                                                    <!-- Line Order Number Badge & Input -->
+                                                    <div class="line-order-wrap" title="Order Number">
+                                                        <span class="line-order-label">#</span>
+                                                        <input type="number" name="order_number" value="<%= line.order_number %>" min="1" max="999" class="line-order-input" oninput="markLineDirty(<%= line.line_id %>, <%= seq.sequence_id %>)" required>
+                                                    </div>
+
+                                                    <!-- Chords Text (Main Input in Chords View) -->
+                                                    <div class="line-chords-main-wrap">
+                                                        <input type="text" name="chords_text" value="<%= line.chords_text || '' %>" placeholder="e.g. C#m | A | E | B" class="form-control line-chords-input chord-glow-input" oninput="markLineDirty(<%= line.line_id %>, <%= seq.sequence_id %>)" autocomplete="off">
+                                                        <!-- Lyric Reference Displayed Below Chord -->
+                                                        <div class="chord-matching-lyric">
+                                                            <input type="text" name="lyrics_text" value="<%= line.lyrics_text || '' %>" placeholder="Matching lyrics line (optional)..." class="form-control lyric-ref-input" oninput="markLineDirty(<%= line.line_id %>, <%= seq.sequence_id %>)" autocomplete="off">
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Save Line Button -->
+                                                    <button type="submit" class="btn-line-save btn-line-save-purple" title="Save this single chord line">
+                                                        <i class="ri-check-line"></i>
+                                                    </button>
+                                                </form>
+
+                                                <!-- Delete Line Button -->
+                                                <button type="button" class="btn-line-delete" 
+                                                    onclick="openConfirmDeleteModal('/api/admin/songs/<%= song.song_id %>/lines/delete/<%= line.line_id %>', 'DELETE LINE', '<%= encodeURIComponent('Delete Line #' + line.order_number + '?') %>', 'YES, DELETE', 'chords')" 
+                                                    title="Delete line">
+                                                    <i class="ri-close-line"></i>
+                                                </button>
+                                            </div>
+                                        <% }); %>
+                                    </div>
+
+                                    <% if (seq.lines && seq.lines.length > 2) { %>
+                                        <div style="display: flex; justify-content: flex-end; padding: 8px 12px 2px; border-top: 1px dashed rgba(255, 255, 255, 0.08); margin-top: 8px;">
+                                            <button type="button" 
+                                                    class="btn-save-all-lines btn-save-all-purple" 
+                                                    onclick="saveAllSectionLines(<%= song.song_id %>, <%= seq.sequence_id %>, 'chords', this)" 
+                                                    title="Save all chord edits in <%= seq.section_type %> to database at once">
+                                                <i class="ri-check-double-line"></i>
+                                                <span>SAVE ALL <%= (seq.section_type || '').toUpperCase() %> CHORDS</span>
+                                            </button>
+                                        </div>
+                                    <% } %>
+                                <% } else { %>
+                                    <div class="no-lines-placeholder" style="border-color: rgba(168, 85, 247, 0.2);">
+                                        <i class="ri-sound-module-line" style="color: #c084fc;"></i> No chords added to <strong><%= seq.section_type %></strong> yet. Add below!
+                                    </div>
+                                <% } %>
+
+                                <!-- ADD NEW LINE BAR (Single Line) -->
+                                <div class="add-line-footer">
+                                    <% 
+                                        let nextOrder = 1;
+                                        if (seq.lines && seq.lines.length > 0) {
+                                            const maxOrd = Math.max.apply(Math, seq.lines.map(function(l){ return l.order_number; }));
+                                            nextOrder = maxOrd + 1;
+                                        }
+                                    %>
+                                    <form action="/api/admin/songs/<%= song.song_id %>/sequences/<%= seq.sequence_id %>/lines/add" method="POST" class="add-line-form">
+                                        <input type="hidden" name="return_to" value="chords">
+
+                                        <div class="line-order-wrap" title="Next Line Order Number">
+                                            <span class="line-order-label">#</span>
+                                            <input type="number" name="order_number" value="<%= nextOrder %>" min="1" max="999" class="line-order-input" required>
+                                        </div>
+
+                                        <div class="line-chords-main-wrap">
+                                            <input type="text" name="chords_text" placeholder="Chords for line <%= nextOrder %> (e.g. C#m | A | E | B)..." class="form-control line-chords-input chord-glow-input" required autocomplete="off">
+                                            <div class="chord-matching-lyric">
+                                                <input type="text" name="lyrics_text" placeholder="Matching lyrics text (optional)..." class="form-control lyric-ref-input" autocomplete="off">
+                                            </div>
+                                        </div>
+
+                                        <button type="submit" class="btn-add-line-submit btn-add-line-purple">
+                                            <i class="ri-add-line"></i>
+                                            <span>ADD CHORDS</span>
+                                        </button>
+                                    </form>
+
+                                    <!-- Collapsible Bulk Paste Option -->
+                                    <details class="bulk-paste-accordion">
+                                        <summary class="bulk-paste-summary" style="color: #c084fc;">
+                                            <i class="ri-file-copy-2-line"></i>
+                                            <span>Paste Multi-Line Chords (Auto splits into lines <%= nextOrder %>, <%= nextOrder + 1 %>, ...)</span>
+                                        </summary>
+                                        <div class="bulk-paste-box">
+                                            <form action="/api/admin/songs/<%= song.song_id %>/sequences/<%= seq.sequence_id %>/lines/bulk-add" method="POST">
+                                                <input type="hidden" name="return_to" value="chords">
+                                                <input type="hidden" name="bulk_type" value="chords">
+                                                <label class="form-label" style="font-size: 0.78rem;">Paste chord progression lines below (One chord line per row):</label>
+                                                <textarea name="bulk_text" rows="4" class="form-control editor-textarea" placeholder="Paste chords line-by-line here...&#10;C | G | Am | F&#10;F | G | C | C&#10;Am | Em | F | G" required></textarea>
+                                                <div style="margin-top: 8px; display: flex; justify-content: flex-end;">
+                                                    <button type="submit" class="btn-save-section" style="padding: 8px 16px; background: rgba(168, 85, 247, 0.2); border-color: rgba(168, 85, 247, 0.4); color: #c084fc;">
+                                                        <i class="ri-check-double-line"></i> Add All Chord Lines
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </details>
+                                </div>
+                            </div>
+                        </div>
+                    <% }); %>
+                </div>
+            <% } else { %>
+                <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted); background: rgba(15, 23, 42, 0.4); border-radius: 14px; border: 1px dashed rgba(255, 255, 255, 0.1);">
+                    <i class="ri-music-2-line" style="font-size: 2.8rem; color: rgba(168, 85, 247, 0.3); display: block; margin-bottom: 0.5rem;"></i>
+                    <p style="font-size: 1rem; color: #fff; font-weight: 600;">No Sections Created Yet</p>
+                    <p style="font-size: 0.85rem; margin-top: 4px;">Use the form below to create your first song sequence (e.g. Intro, Verse 1, Chorus).</p>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- CREATE NEW SECTION (SEQUENCE) -->
+        <div class="dash-widget">
+            <div class="dash-widget-title" style="margin-bottom: 1rem;">
+                <i class="ri-add-circle-line" style="color: #c084fc;"></i>
+                <span>CREATE NEW SECTION (SONG SEQUENCE)</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                Define song sections in performance order (e.g. 1: Intro, 2: Verse 1, 3: Chorus, 4: Bridge).
+            </p>
+
+            <% 
+                let nextSeqNumber = 1;
+                if (sequences && sequences.length > 0) {
+                    const maxSeqOrd = Math.max.apply(Math, sequences.map(function(s){ return s.sequence_number; }));
+                    nextSeqNumber = maxSeqOrd + 1;
+                }
+            %>
+
+            <form action="/api/admin/songs/<%= song.song_id %>/sequences/add" method="POST">
+                <input type="hidden" name="return_to" value="chords">
+
+                <div style="display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end;">
+                    <div class="form-group" style="width: 130px; margin-bottom: 0;">
+                        <label class="form-label" for="newSeqNumber">Seq. Order #</label>
+                        <input type="number" id="newSeqNumber" name="sequence_number" class="form-control" value="<%= nextSeqNumber %>" min="1" max="99" required>
+                    </div>
+
+                    <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+                        <label class="form-label" for="newSectionType">Section Type</label>
+                        <input type="text" id="newSectionType" name="section_type" class="form-control" placeholder="e.g. Verse 1, Chorus" list="sectionPresets" value="<%= (sequences.length === 0 ? 'Verse 1' : 'Chorus') %>" required>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="btn-neon-primary" style="padding: 12px 24px; font-size: 0.92rem; height: 46px; display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, rgba(168, 85, 247, 0.4) 0%, rgba(192, 132, 252, 0.6) 100%); border-color: #c084fc; box-shadow: 0 0 20px rgba(168, 85, 247, 0.4);">
+                            <i class="ri-add-line"></i>
+                            <span>ADD SECTION</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Preset Pills -->
+                <div style="margin-top: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span style="font-size: 0.72rem; color: var(--text-muted);">Quick Presets:</span>
+                    <% ['Intro', 'Verse 1', 'Pre-Chorus', 'Chorus', 'Verse 2', 'Bridge', 'Solo', 'Outro'].forEach(function(preset) { %>
+                        <button type="button" class="preset-pill-btn" onclick="document.getElementById('newSectionType').value = '<%= preset %>'">
+                            <%= preset %>
+                        </button>
+                    <% }); %>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+
+<datalist id="sectionPresets">
+    <option value="Intro">
+    <option value="Verse 1">
+    <option value="Pre-Chorus">
+    <option value="Chorus">
+    <option value="Verse 2">
+    <option value="Bridge">
+    <option value="Solo">
+    <option value="Outro">
+</datalist>
+
+<script>
+    // Mark line as dirty when user edits chords or text
+    function markLineDirty(lineId, sequenceId) {
+        const row = document.getElementById('line-row-' + lineId);
+        if (row) row.classList.add('line-dirty');
+        const btn = document.getElementById('btn-save-seq-' + sequenceId);
+        if (btn && !btn.dataset.hasDirty) {
+            btn.dataset.hasDirty = 'true';
+            btn.style.boxShadow = '0 0 16px rgba(168, 85, 247, 0.8)';
+            btn.style.borderColor = '#c084fc';
+        }
+    }
+
+    // Save single line via AJAX or fallback
+    function handleSingleLineSubmit(e, songId, lineId, sequenceId, viewType) {
+        e.preventDefault();
+        const form = e.target;
+        const row = document.getElementById('line-row-' + lineId);
+        const submitBtn = form.querySelector('.btn-line-save');
+        const origHtml = submitBtn ? submitBtn.innerHTML : '';
+        if (submitBtn) {
+            submitBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i>';
+            submitBtn.disabled = true;
+        }
+
+        const formData = new FormData(form);
+        const data = {
+            order_number: formData.get('order_number'),
+            lyrics_text: formData.get('lyrics_text'),
+            chords_text: formData.get('chords_text'),
+            return_to: viewType
+        };
+
+        fetch(`/api/admin/songs/${songId}/lines/edit/${lineId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(res => {
+            if (res.ok) {
+                if (submitBtn) {
+                    submitBtn.innerHTML = '<i class="ri-check-double-line" style="color: #34d399;"></i>';
+                    setTimeout(() => {
+                        submitBtn.innerHTML = origHtml;
+                        submitBtn.disabled = false;
+                    }, 1500);
+                }
+                if (row) {
+                    row.classList.remove('line-dirty');
+                    row.classList.add('line-saved-flash');
+                    setTimeout(() => row.classList.remove('line-saved-flash'), 1200);
+                }
+                showToastNotification(`Chord Line #${data.order_number} saved!`, 'success');
+            } else {
+                form.submit();
+            }
+        })
+        .catch(() => form.submit());
+        return false;
+    }
+
+    // Save all chord lines in section at once
+    function saveAllSectionLines(songId, sequenceId, viewType, triggerBtn) {
+        const card = document.getElementById('sequence-card-' + sequenceId);
+        if (!card) return;
+
+        const rows = card.querySelectorAll('.line-item-row');
+        if (!rows || rows.length === 0) return;
+
+        const lines = [];
+        rows.forEach(row => {
+            const lineId = row.dataset.lineId;
+            const orderInput = row.querySelector('input[name="order_number"]');
+            const lyricsInput = row.querySelector('input[name="lyrics_text"]');
+            const chordsInput = row.querySelector('input[name="chords_text"]');
+
+            lines.push({
+                line_id: lineId,
+                order_number: orderInput ? orderInput.value : 1,
+                lyrics_text: lyricsInput ? lyricsInput.value : '',
+                chords_text: chordsInput ? chordsInput.value : ''
+            });
+        });
+
+        const btns = card.querySelectorAll('.btn-save-all-lines');
+        const origHtmls = [];
+        btns.forEach((b, i) => {
+            origHtmls[i] = b.innerHTML;
+            b.classList.add('saving');
+            b.disabled = true;
+            b.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> <span>SAVING DB...</span>';
+        });
+
+        fetch(`/api/admin/songs/${songId}/sequences/${sequenceId}/lines/batch-update`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                lines: lines,
+                return_to: viewType
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.success) {
+                btns.forEach(b => {
+                    b.classList.remove('saving');
+                    b.classList.add('saved-success');
+                    b.disabled = false;
+                    b.style.boxShadow = '';
+                    b.style.borderColor = '';
+                    delete b.dataset.hasDirty;
+                    b.innerHTML = '<i class="ri-checkbox-circle-fill"></i> <span>SAVED ALL!</span>';
+                });
+
+                rows.forEach(r => {
+                    r.classList.remove('line-dirty');
+                    r.classList.add('line-saved-flash');
+                    setTimeout(() => r.classList.remove('line-saved-flash'), 1200);
+                });
+
+                setTimeout(() => {
+                    btns.forEach((b, i) => {
+                        b.classList.remove('saved-success');
+                        b.innerHTML = origHtmls[i] || `<i class="ri-save-3-line"></i> <span>SAVE ALL CHORDS (${lines.length})</span>`;
+                    });
+                }, 2500);
+
+                showToastNotification(`Saved ${lines.length} chord lines in this section to database!`, 'success');
+            } else {
+                throw new Error(data.error || 'Failed to save chords');
+            }
+        })
+        .catch(err => {
+            console.error('Error saving chords:', err);
+            btns.forEach((b, i) => {
+                b.classList.remove('saving');
+                b.disabled = false;
+                b.innerHTML = origHtmls[i] || 'SAVE ALL';
+            });
+            alert('Error saving chords: ' + err.message);
+        });
+    }
+
+    // Floating Toast Notification (Right Side Popup)
+    function showToastNotification(message, type) {
+        if (typeof window.showToastNotification === 'function') {
+            window.showToastNotification(message, type || 'success');
+            return;
+        }
+        let toast = document.getElementById('stageToastNotification');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'stageToastNotification';
+            toast.className = 'stage-toast-notice';
+            document.body.appendChild(toast);
+        }
+        toast.classList.remove('toast-slide-out');
+        toast.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
+                <i class="ri-checkbox-circle-fill" style="color: #34d399; font-size: 1.35rem; filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.55));"></i>
+                <span style="font-size: 0.9rem; font-weight: 600; line-height: 1.4; color: #fff;">${message}</span>
+            </div>
+            <button type="button" onclick="this.parentElement.remove()" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); color: #94a3b8; font-size: 1.15rem; cursor: pointer; border-radius: 8px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; margin-left: 10px;">
+                <i class="ri-close-line"></i>
+            </button>
+        `;
+        toast.style.display = 'flex';
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateX(0)';
+
+        if (window.__toastTimeout) clearTimeout(window.__toastTimeout);
+        window.__toastTimeout = setTimeout(() => {
+            if (window.dismissToastPopup) {
+                window.dismissToastPopup(toast);
+            } else {
+                toast.classList.add('toast-slide-out');
+                setTimeout(() => { toast.style.display = 'none'; }, 380);
+            }
+        }, 4200);
+    }
+</script>
+
+<%- include('partials/footer', { isAdminPage: true }) %>

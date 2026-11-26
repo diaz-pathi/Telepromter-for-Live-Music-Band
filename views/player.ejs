@@ -1,0 +1,407 @@
+<% 
+    const currentRole = (typeof role !== 'undefined' && role) ? String(role) : ((typeof locals !== 'undefined' && locals.role) ? String(locals.role) : 'Player');
+    const roleLower = currentRole.toLowerCase();
+    const isLyricsDefault = roleLower.includes('singer') || 
+                            roleLower.includes('vocal') || 
+                            roleLower.includes('drum') || 
+                            roleLower.includes('percussion');
+    const defaultMode = isLyricsDefault ? 'lyrics' : 'both';
+    const isKeyboardist = roleLower.includes('keyboard') || roleLower.includes('keys');
+    const roleTitle = (currentRole.charAt(0).toUpperCase() + currentRole.slice(1));
+%>
+
+<%- include('partials/header', { pageTitle: roleTitle + ' - Teleprompter Stage Monitor', isTeleprompter: true }) %>
+
+<main class="main-stage teleprompter-view-root <%= isKeyboardist ? 'keyboardist-control' : '' %>">
+    <% if (isKeyboardist) { %>
+        <!-- KEYBOARDIST MIDI PORTS WARNING BANNER -->
+        <div class="keyboardist-midi-alert-banner <%= (typeof isMidiConfigured !== 'undefined' && isMidiConfigured) ? 'd-none' : '' %>" id="keyboardistMidiAlertBanner">
+            <div class="midi-alert-left">
+                <i class="ri-alert-fill pulse-amber"></i>
+                <div>
+                    <div class="midi-alert-title">MIDI PORTS NOT CONFIGURED</div>
+                    <div class="midi-alert-desc" id="keyboardistMidiAlertDesc">
+                        <%= (typeof midiWarningMessage !== 'undefined' && midiWarningMessage) ? midiWarningMessage : 'Ableton Live sync & playhead control are offline. Please configure MIDI IN/OUT ports in Admin Settings.' %>
+                    </div>
+                </div>
+            </div>
+            <div class="midi-alert-badge">KEYBOARDIST NOTICE</div>
+        </div>
+    <% } %>
+
+    <!-- Top Stage Header Bar -->
+    <div class="stage-top-bar">
+        <div class="stage-role-info">
+            <h1 class="stage-role-title"><%= currentRole.toUpperCase() %></h1>
+            <% if (typeof memberName !== 'undefined' && memberName && memberName.toLowerCase() !== currentRole.toLowerCase()) { %>
+                <div class="stage-profile-pill">
+                    <i class="ri-user-star-line"></i>
+                    <span><%= memberName.toUpperCase() %></span>
+                </div>
+            <% } %>
+            <% if (typeof session !== 'undefined' && session) { %>
+                <div class="stage-session-pill">
+                    <i class="ri-broadcast-fill"></i>
+                    <span><%= session.session_name %></span>
+                    <% if (session.venue) { %>
+                        <span class="venue-separator">•</span>
+                        <span class="venue-name"><i class="ri-map-pin-2-line"></i> <%= session.venue %></span>
+                    <% } %>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- Quick Teleprompter Controls: View Mode & Font Size -->
+        <div class="stage-quick-controls">
+            <!-- Chords / Lyrics View Mode Toggle (On/Off) -->
+            <div class="prompter-mode-toggle-group" title="Toggle Chords / Lyrics Visibility">
+                <button type="button" class="btn-prompter-mode <%= defaultMode === 'both' ? 'active' : '' %>" data-mode="both" onclick="setPrompterViewMode('both')" title="Show both Chords and Lyrics">
+                    <i class="ri-file-music-line"></i> <span>BOTH</span>
+                </button>
+                <button type="button" class="btn-prompter-mode <%= defaultMode === 'lyrics' ? 'active' : '' %>" data-mode="lyrics" onclick="setPrompterViewMode('lyrics')" title="Lyrics Only (Chords OFF)">
+                    <i class="ri-text"></i> <span>LYRICS</span>
+                </button>
+                <button type="button" class="btn-prompter-mode <%= defaultMode === 'chords' ? 'active' : '' %>" data-mode="chords" onclick="setPrompterViewMode('chords')" title="Chords Only (Lyrics OFF)">
+                    <i class="ri-music-2-line"></i> <span>CHORDS</span>
+                </button>
+            </div>
+
+            <!-- Text Size Scaler (A- / 100% / A+) -->
+            <div class="prompter-font-scaler-group" title="Adjust text size for Chords & Lyrics">
+                <button type="button" class="btn-font-scale" onclick="adjustPrompterFontSize(-1)" title="Smaller text">
+                    A-
+                </button>
+                <span id="prompterFontSizeBadge" class="prompter-font-badge" title="Current text scale">100%</span>
+                <button type="button" class="btn-font-scale" onclick="adjustPrompterFontSize(1)" title="Larger text">
+                    A+
+                </button>
+            </div>
+        </div>
+
+        <div class="stage-status-actions">
+            <!-- Left Setlists Sidebar Toggle Button -->
+            <button type="button" class="stage-hdr-btn" id="btnToggleSetlistsHdr" onclick="toggleSetlistSidebar()" title="Show/Hide Session Setlists Order">
+                <i class="ri-play-list-2-line"></i>
+                <span id="setlistsToggleBtnText">HIDE SETLISTS</span>
+            </button>
+
+            <!-- View All Session Lines Drawer Button -->
+            <button type="button" class="stage-hdr-btn btn-session-lines-hdr" onclick="toggleSessionLinesDrawer()" title="View All Session Lines (<%= (typeof sessionLines !== 'undefined' && sessionLines) ? sessionLines.length : 0 %>)">
+                <i class="ri-list-ordered"></i>
+                <span class="hdr-btn-text">VIEW ALL SESSION LINES</span>
+            </button>
+            
+            <a href="/player/<%= (typeof member !== 'undefined' && member ? member.member_id : currentRole) %>" class="stage-hdr-btn btn-dashboard-hdr" title="Sessions Dashboard">
+                <i class="ri-dashboard-line"></i>
+                <span class="hdr-btn-text">DASHBOARD</span>
+            </a>
+            
+            <button type="button" class="stage-hdr-btn" onclick="toggleStageFullscreen()" title="Fullscreen Stage Mode">
+                <i class="ri-fullscreen-line" id="fsIcon"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 3-Panel Responsive Stage Layout (Left: Setlists Order, Center: Prompter, Right: Ableton HUD) -->
+    <div class="teleprompter-stage-container" id="stageMainContainer">
+        
+        <!-- LEFT COLUMN: SESSION SETLISTS ORDER (Clean Titles List, Collapsible) -->
+        <aside class="stage-setlists-sidebar" id="stageSetlistsSidebar">
+            <div class="sidebar-setlists-header">
+                <div class="sidebar-title-wrap">
+                    <i class="ri-play-list-fill"></i>
+                    <span>SETLISTS</span>
+                    <span class="setlists-count-tag"><%= (typeof setlists !== 'undefined' && setlists) ? setlists.length : 0 %></span>
+                </div>
+                <button type="button" class="btn-sidebar-collapse" onclick="toggleSetlistSidebar()" title="Hide Setlists Sidebar">
+                    <i class="ri-menu-fold-line"></i>
+                </button>
+            </div>
+
+            <div class="sidebar-setlists-scroll">
+                <% if (typeof setlists !== 'undefined' && setlists && setlists.length > 0) { %>
+                    <% setlists.forEach((s) => { %>
+                        <% const isCurrent = (typeof currentSetlist !== 'undefined' && currentSetlist && (s.session_setlist_id ? currentSetlist.session_setlist_id === s.session_setlist_id : currentSetlist.setlist_id === s.setlist_id)); %>
+                        <div class="sidebar-setlist-item <%= isCurrent ? 'active-setlist' : '' %>"
+                             id="sidebarSetlist_<%= s.setlist_id %>"
+                             data-setlist-id="<%= s.setlist_id %>"
+                             data-session-setlist-id="<%= s.session_setlist_id || '' %>"
+                             data-name="<%= s.setlist_name %>"
+                             title="<%= isKeyboardist ? ('Click to jump to first line of ' + s.setlist_name + ' & move Ableton playhead') : ('View ' + s.setlist_name) %>"
+                             onclick="switchCurrentSetlistView(<%= s.setlist_id %>, '<%= s.time_signature || '4/4' %>', <%= s.default_bpm || 95 %>, this.getAttribute('data-name'), true, true, <%= s.session_setlist_id || 'null' %>)">
+                            <div class="setlist-title-row">
+                                <i class="ri-disc-line setlist-icon"></i>
+                                <span class="setlist-name-text"><%= s.setlist_name %></span>
+                                <span class="sidebar-timesig-badge"><%= s.time_signature || '4/4' %></span>
+                            </div>
+                        </div>
+                    <% }); %>
+                <% } else { %>
+                    <div class="no-setlists-msg">No setlists in this session</div>
+                <% } %>
+            </div>
+        </aside>
+
+        <!-- CENTER COLUMN: LIVE AUTO-SCROLLING TELEPROMPTER STAGE -->
+        <section class="teleprompter-main-column">
+            
+            <!-- Live Scrolling Teleprompter Feed (Active setlist lyrics & chords, active line auto-centered) -->
+            <div class="teleprompter-feed-container <%= defaultMode === 'lyrics' ? 'mode-lyrics-only' : '' %>" id="teleprompterFeedContainer">
+                <div class="prompter-feed-inner" id="prompterFeedInner">
+                    <% if (typeof sessionLines !== 'undefined' && sessionLines && sessionLines.length > 0) { %>
+                        <% 
+                            let lastRenderedSetlistId = null;
+                            let lastRenderedSessionSetlistId = null;
+                            let hasRenderedFirstActive = false;
+                        %>
+                        <% sessionLines.forEach((line, idx) => { %>
+                            <% 
+                                const isStopCue = (line.lyrics_text || '').trim().toUpperCase() === 'STOP';
+                                if (isStopCue) return;
+                                const isNewSetlist = (lastRenderedSetlistId === null || line.setlist_id !== lastRenderedSetlistId || (line.session_setlist_id && line.session_setlist_id !== lastRenderedSessionSetlistId));
+                                lastRenderedSetlistId = line.setlist_id;
+                                lastRenderedSessionSetlistId = line.session_setlist_id;
+                                const isInitialActive = !hasRenderedFirstActive;
+                                if (isInitialActive) hasRenderedFirstActive = true;
+                                const hasChords = Boolean(line.chords_text && line.chords_text.trim());
+                            %>
+                            <% if (isNewSetlist) { %>
+                                <div class="prompter-setlist-divider"
+                                     id="prompterSetlist_<%= line.setlist_id %>"
+                                     title="<%= isKeyboardist ? 'Click to jump to first line & move Ableton playhead' : 'Jump to start of setlist' %>"
+                                     onclick="switchCurrentSetlistView(<%= line.setlist_id %>, null, null, null, true, true, <%= line.session_setlist_id || 'null' %>)">
+                                    <div class="prompter-divider-badge">
+                                        <% if (line.set_order) { %>
+                                            <span class="divider-set-pill">SET <%= line.set_order %></span>
+                                        <% } %>
+                                        <span class="divider-song-title"><i class="ri-disc-line"></i> <%= line.song_title || 'Live Sequence' %></span>
+                                    </div>
+                                </div>
+                            <% } %>
+
+                            <div class="prompter-line-item <%= isInitialActive ? 'active-line' : '' %> <%= !hasChords ? 'lyrics-only-line' : '' %>" 
+                                 id="prompterLine_<%= line.session_line_id %>" 
+                                 data-id="<%= line.session_line_id %>"
+                                 data-setlist-id="<%= line.setlist_id %>"
+                                 data-session-setlist-id="<%= line.session_setlist_id || '' %>"
+                                 data-order="<%= line.line_order %>"
+                                 data-pos="<%= (line.ableton_position || '').trim() %>" 
+                                 data-idx="<%= idx %>"
+                                 title="<%= isKeyboardist ? ('Ableton Live: Click to seek to Bar ' + (line.ableton_position || 'preceding timing')) : '' %>"
+                                 onclick="selectPrompterLineByIdx(<%= idx %>, true, false, true)">
+                                
+                                <% if (line.section_name && line.section_name.trim()) { %>
+                                    <div class="prompter-line-meta">
+                                        <span class="prompter-sec-badge"><%= line.section_name %></span>
+                                    </div>
+                                <% } %>
+
+                                <% if (hasChords) { %>
+                                    <div class="prompter-chord-line">
+                                        <%= line.chords_text %>
+                                    </div>
+                                <% } %>
+
+                                <div class="prompter-lyric-line <%= (!line.lyrics_text || !line.lyrics_text.trim()) ? 'instrumental-cue' : '' %>">
+                                    <%= (line.lyrics_text && line.lyrics_text.trim()) ? line.lyrics_text : '♪ ♪ ♪ (Instrumental)' %>
+                                </div>
+                            </div>
+                        <% }); %>
+                    <% } else { %>
+                        <div class="prompter-empty-state" id="prompterEmptyState">
+                            <i class="ri-music-2-line"></i>
+                            <p>No lyrics or chords configured for this session yet.</p>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: ABLETON LIVE STAGE HUD (Flush to the Right Edge) -->
+        <aside class="teleprompter-hud-column">
+
+            <!-- 1. NOW PLAYING SETLIST TAG -->
+            <div class="hud-card now-playing-hud-card">
+                <div class="hud-card-header">
+                    <div class="hud-live-tag">
+                        <span class="hud-pulse-dot"></span>
+                        <span>NOW PLAYING SETLIST</span>
+                    </div>
+                    <span class="hud-setlist-order-pill" id="nowPlayingOrderBadge">
+                        <%= (typeof currentSetlist !== 'undefined' && currentSetlist) ? ('SET ' + currentSetlist.set_order) : 'SET 1' %>
+                    </span>
+                </div>
+                <div id="nowPlayingSetlistName" class="hud-setlist-name">
+                    <%= (typeof currentSetlist !== 'undefined' && currentSetlist) ? currentSetlist.setlist_name : 'No Setlist Loaded' %>
+                </div>
+            </div>
+
+            <!-- 2. NEXT PLAYING SETLIST TAG -->
+            <div class="hud-card next-playing-hud-card">
+                <div class="hud-card-header">
+                    <div class="hud-next-tag">
+                        <i class="ri-skip-forward-fill"></i>
+                        <span>NEXT PLAYING SETLIST</span>
+                    </div>
+                    <span class="hud-next-order-pill" id="nextPlayingOrderBadge">
+                        <%= (typeof nextSetlist !== 'undefined' && nextSetlist) ? ('SET ' + nextSetlist.set_order) : 'FINAL' %>
+                    </span>
+                </div>
+                <div id="nextPlayingSetlistName" class="hud-setlist-name <%= (typeof nextSetlist !== 'undefined' && nextSetlist) ? '' : 'hud-name-muted' %>">
+                    <%= (typeof nextSetlist !== 'undefined' && nextSetlist) ? nextSetlist.setlist_name : 'End of Session' %>
+                </div>
+            </div>
+
+            <!-- 3. METRONOME (WITH KEYBOARDIST ABLETON PLAY / PAUSE CONTROLS INSIDE) -->
+            <div class="hud-card hud-metronome-card">
+                <div class="hud-card-header metronome-header-row">
+                    <div class="metronome-title-wrap">
+                        <i class="ri-timer-flash-fill pulse-amber"></i>
+                        <span>METRONOME</span>
+                    </div>
+                    <div class="hud-time-sig-wrap" title="Setlist Time Signature">
+                        <span class="time-sig-kicker">TIME SIG</span>
+                        <span id="hudTimeSigDisplay" class="hud-time-sig-badge"><%= typeof initialTimeSignature !== 'undefined' ? initialTimeSignature : '4/4' %></span>
+                    </div>
+                </div>
+
+                <!-- Dynamic Metronome Beat Dots -->
+                <div id="metronomeDotsContainer" class="metronome-dots-grid">
+                    <!-- Dots will be generated dynamically on page load and on time signature change -->
+                </div>
+
+                <% if (isKeyboardist) { %>
+                    <!-- KEYBOARDIST ABLETON TRANSPORT & METRONOME AUDIO CONTROLS -->
+                    <div class="metronome-transport-wrap" id="keyboardistTransportCard">
+                        <!-- Metronome Track Audio Control: Mute & Volume Fader -->
+                        <div class="metronome-audio-ctrl-row">
+                            <button type="button" class="btn-hud-metro-mute" id="btnMetronomeMute" onclick="toggleMetronomeMute()" title="Mute / Unmute Metronome Track (Sends MIDI CC #20 & Note #20)">
+                                <i class="ri-volume-up-fill" id="metroMuteIcon"></i>
+                                <span id="metroMuteLabel">MUTE</span>
+                            </button>
+                            <div class="metro-fader-container">
+                                <div class="metro-fader-header">
+                                    <span class="metro-fader-title"><i class="ri-sound-module-line"></i> CLICK VOL</span>
+                                    <span class="metro-fader-val" id="metroVolValDisplay">102</span>
+                                </div>
+                                <div class="metro-slider-wrap">
+                                    <input type="range" min="0" max="127" value="102" class="metro-volume-slider" id="metroVolSlider" oninput="handleMetronomeVolumeInput(this.value)" onchange="handleMetronomeVolumeChange(this.value)" title="Metronome Track Volume Fader (Sends MIDI CC #21, Range 0-127)">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="transport-btn-row">
+                            <% const isMidiReady = (typeof isMidiConfigured !== 'undefined' && isMidiConfigured); %>
+                            <button type="button" class="btn-hud-transport btn-hud-play <%= isMidiReady ? '' : 'btn-transport-disabled' %>" id="btnAbletonPlay" onclick="triggerAbletonTransport('PLAY')" title="<%= isMidiReady ? 'Start Ableton Live Playback' : 'MIDI Ports Not Configured! Please configure MIDI in Admin Settings before running.' %>">
+                                <i class="ri-play-fill"></i>
+                                <span>PLAY</span>
+                            </button>
+                            <button type="button" class="btn-hud-transport btn-hud-pause <%= isMidiReady ? '' : 'btn-transport-disabled' %>" id="btnAbletonPause" onclick="triggerAbletonTransport('PAUSE')" title="<%= isMidiReady ? 'Pause / Stop Ableton Live Playback' : 'MIDI Ports Not Configured! Please configure MIDI in Admin Settings before running.' %>">
+                                <i class="ri-pause-fill"></i>
+                                <span>PAUSE</span>
+                            </button>
+                        </div>
+                    </div>
+                <% } %>
+            </div>
+
+            <!-- 4. ABLETON BPM & POSITION TAG (COMBINED IN ONE CARD) -->
+            <div class="hud-card hud-tempo-position-card">
+                <div class="tempo-pos-grid">
+                    <!-- BPM Column -->
+                    <div class="tempo-metric-col">
+                        <span class="tempo-metric-label"><i class="ri-speed-line"></i> BPM</span>
+                        <div class="tempo-metric-value">
+                            <span id="abletonBpmDisplay" class="bpm-number"><%= typeof initialBpm !== 'undefined' ? initialBpm : 95 %></span>
+                        </div>
+                    </div>
+
+                    <!-- Position Bar.Beat Column -->
+                    <div class="pos-metric-col">
+                        <span class="tempo-metric-label"><i class="ri-map-pin-time-line"></i> BAR . BEAT</span>
+                        <div class="tempo-metric-value">
+                            <div id="abletonPositionDisplay" class="pos-lcd-display">1.1</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+    </div>
+
+    <!-- Collapsible Session Lines Drawer / Overlay -->
+    <div id="sessionLinesDrawer" class="session-lines-drawer">
+        <div class="drawer-header">
+            <div class="drawer-title">
+                <i class="ri-list-ordered"></i>
+                <span>SESSION SEQUENCE & ABLETON CUES</span>
+            </div>
+            <button type="button" class="drawer-close-btn" onclick="toggleSessionLinesDrawer(false)">
+                <i class="ri-close-line"></i>
+            </button>
+        </div>
+        <div class="drawer-body">
+            <div class="drawer-lines-table-wrap">
+                <table class="drawer-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 55px;">#</th>
+                            <th style="width: 100px;">ABLETON POS</th>
+                            <th style="width: 110px;">SECTION</th>
+                            <th style="width: 180px;">CHORDS</th>
+                            <th>LYRICS / PROMPTER LINE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sessionLinesTableBody">
+                        <% if (typeof sessionLines !== 'undefined' && sessionLines && sessionLines.length > 0) { %>
+                            <% 
+                                let hasRenderedFirstDrawerActive = false;
+                            %>
+                            <% sessionLines.forEach((line, idx) => { %>
+                                <% 
+                                    const isStopCue = (line.lyrics_text || '').trim().toUpperCase() === 'STOP';
+                                    if (isStopCue) return;
+                                    const isDrawerActive = !hasRenderedFirstDrawerActive;
+                                    if (isDrawerActive) hasRenderedFirstDrawerActive = true;
+                                %>
+                                <tr class="drawer-line-row <%= isDrawerActive ? 'active-cue-row' : '' %>" id="drawerRow_<%= line.session_line_id %>" data-pos="<%= (line.ableton_position || '').trim() %>" data-idx="<%= idx %>" title="<%= isKeyboardist ? ('Click to highlight & move Ableton playhead to Bar ' + ((line.ableton_position || '').trim() || 'timing')) : 'Click to highlight line' %>" onclick="manuallySelectPrompterLine(<%= idx %>)">
+                                    <td class="col-num"><%= line.line_order || (idx + 1) %></td>
+                                    <td class="col-pos"><span class="pos-badge"><%= line.ableton_position || '--' %></span></td>
+                                    <td class="col-sec"><span class="sec-badge"><%= line.section_name || 'Verse' %></span></td>
+                                    <td class="col-chords"><strong class="chord-hl"><%= line.chords_text || '--' %></strong></td>
+                                    <td class="col-lyrics"><% if (line.lyrics_text && line.lyrics_text.trim()) { %><%= line.lyrics_text %><% } else { %><em style="color:#64748b;">(Instrumental)</em><% } %></td>
+                                </tr>
+                            <% }); %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="5" style="text-align: center; padding: 2rem; color: #94a3b8;">
+                                    No lines configured in this session yet.
+                                </td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Embedded Session Data for Client Teleprompter & Ableton Engine -->
+<script id="teleprompterSessionData" type="text/plain">
+    <%- JSON.stringify({
+        session: (typeof session !== 'undefined' ? session : null),
+        role: currentRole,
+        isKeyboardist: (typeof isKeyboardist !== 'undefined' ? isKeyboardist : false),
+        isMidiConfigured: (typeof isMidiConfigured !== 'undefined' ? isMidiConfigured : false),
+        midiWarningMessage: (typeof midiWarningMessage !== 'undefined' ? midiWarningMessage : ''),
+        defaultMode: (typeof defaultMode !== 'undefined' ? defaultMode : 'both'),
+        setlists: (typeof setlists !== 'undefined' ? setlists : []),
+        currentSetlist: (typeof currentSetlist !== 'undefined' ? currentSetlist : null),
+        nextSetlist: (typeof nextSetlist !== 'undefined' ? nextSetlist : null),
+        sessionLines: (typeof sessionLines !== 'undefined' ? sessionLines : []),
+        initialTimeSignature: (typeof initialTimeSignature !== 'undefined' ? initialTimeSignature : '4/4'),
+        initialBpm: (typeof initialBpm !== 'undefined' ? initialBpm : 95)
+    }) %>
+</script>
+
+<%- include('partials/footer') %>

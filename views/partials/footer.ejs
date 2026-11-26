@@ -1,0 +1,325 @@
+    <!-- Site Footer (Full Width for all views including Admin Portal) -->
+    <footer class="site-footer">
+        <div class="footer-brand">
+            <span>DIAZ PATHI PLAYBACK SYSTEMS</span>
+        </div>
+        <div class="footer-copyright">
+            &copy; 2026 Diaz Pathi Playback Systems. All Rights Reserved.
+        </div>
+    </footer>
+
+    <!-- Logout Confirmation Modal (Requested) -->
+    <div class="modal-overlay" id="logoutConfirmModal" onclick="handleLogoutModalOverlayClick(event)">
+        <div class="modal-card" style="max-width: 440px; text-align: center; border-color: rgba(239, 68, 68, 0.45); box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(239, 68, 68, 0.2);">
+            <button type="button" class="modal-close-btn" onclick="toggleLogoutModal(false)" aria-label="Close modal">
+                <i class="ri-close-line"></i>
+            </button>
+
+            <div style="width: 64px; height: 64px; border-radius: 20px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); color: #f87171; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 1.25rem; box-shadow: 0 0 25px rgba(239, 68, 68, 0.3);">
+                <i class="ri-logout-box-r-line"></i>
+            </div>
+
+            <h3 style="font-family: var(--font-display); font-size: 1.45rem; letter-spacing: 1.5px; color: #fff; margin-bottom: 8px;">
+                CONFIRM LOGOUT
+            </h3>
+            <p style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.5; margin-bottom: 1.75rem;">
+                Are you sure you want to log out of the admin console?
+            </p>
+
+            <div style="display: flex; gap: 12px; justify-content: center;">
+                <button type="button" class="btn-cancel" onclick="toggleLogoutModal(false)" style="flex: 1; padding: 12px 18px;">
+                    CANCEL
+                </button>
+                <a href="/admin/logout" class="btn-neon-primary" style="flex: 1.2; background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 4px 20px rgba(239, 68, 68, 0.45); border: 1px solid rgba(239, 68, 68, 0.6); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px;">
+                    <i class="ri-logout-box-r-line"></i>
+                    <span>YES, LOGOUT</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- GLOBAL CONFIRM DELETE / ACTION MODAL -->
+    <div class="modal-overlay" id="confirmDeleteModal" onclick="handleConfirmDeleteOverlayClick(event)">
+        <div class="modal-card" style="max-width: 440px; text-align: center; border-color: rgba(239, 68, 68, 0.45); box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(239, 68, 68, 0.2);">
+            <button type="button" class="modal-close-btn" onclick="closeConfirmDeleteModal()" aria-label="Close modal">
+                <i class="ri-close-line"></i>
+            </button>
+
+            <div style="width: 64px; height: 64px; border-radius: 20px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); color: #f87171; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 1.25rem; box-shadow: 0 0 25px rgba(239, 68, 68, 0.3);">
+                <i class="ri-delete-bin-line"></i>
+            </div>
+
+            <h3 id="confirmDeleteTitle" style="font-family: var(--font-display); font-size: 1.45rem; letter-spacing: 1.5px; color: #fff; margin-bottom: 8px;">
+                CONFIRM DELETE
+            </h3>
+            <p id="confirmDeleteMessage" style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.5; margin-bottom: 1.75rem;">
+                Are you sure you want to proceed with this deletion?
+            </p>
+
+            <form id="confirmDeleteForm" action="" method="POST" onsubmit="return handleConfirmDeleteSubmit(event)" style="margin: 0;">
+                <input type="hidden" name="return_to" id="confirmDeleteReturnTo" value="">
+                <div style="display: flex; gap: 12px; justify-content: center;">
+                    <button type="button" class="btn-cancel" onclick="closeConfirmDeleteModal()" style="flex: 1; padding: 12px 18px;">
+                        CANCEL
+                    </button>
+                    <button type="submit" class="btn-neon-primary" style="flex: 1.2; background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 4px 20px rgba(239, 68, 68, 0.45); border: 1px solid rgba(239, 68, 68, 0.6); display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; cursor: pointer;">
+                        <i class="ri-delete-bin-line"></i>
+                        <span id="confirmDeleteBtnText">YES, DELETE</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- LIVE STAGE ALERT POPUP MODAL (RECEIVED ON ALL BAND MONITORS) -->
+    <div class="modal-overlay stage-alert-overlay" id="stageLiveAlertModal" style="z-index: 10000;" onclick="handleStageAlertOverlayClick(event)">
+        <div class="modal-card stage-alert-modal-card alert-type-info" id="stageAlertModalCard">
+            <!-- Top Accent Bar -->
+            <div class="stage-alert-top-strip" aria-hidden="true"></div>
+
+            <!-- Close icon top-right -->
+            <button type="button" class="modal-close-btn stage-alert-close-btn" onclick="dismissStageAlertModal()" aria-label="Close message">
+                <i class="ri-close-line"></i>
+            </button>
+
+            <!-- Animated Halo & Alert Icon -->
+            <div class="stage-alert-icon-wrap">
+                <span class="stage-alert-icon-ring" aria-hidden="true"></span>
+                <div class="stage-alert-icon-box" id="stageAlertIconBox">
+                    <i class="ri-broadcast-fill" id="stageAlertIcon"></i>
+                </div>
+            </div>
+
+            <!-- Header Pill Badge -->
+            <div>
+                <div class="stage-alert-badge" id="stageAlertBadge">
+                    <span class="alert-badge-dot"></span>
+                    <span id="stageAlertBadgeText">LIVE STAGE MESSAGE</span>
+                </div>
+            </div>
+
+            <h3 class="stage-alert-title" id="stageAlertTitle">
+                DIRECTOR ANNOUNCEMENT
+            </h3>
+
+            <!-- Highlighted Message Card -->
+            <div class="stage-alert-message-box" id="stageAlertMessageBox">
+                <i class="ri-double-quotes-l stage-alert-quote-bg" aria-hidden="true"></i>
+                <p id="stageAlertMessageText">
+                    Message from Director...
+                </p>
+            </div>
+
+            <!-- Meta Info Pills (Sender & Time) -->
+            <div class="stage-alert-meta-bar">
+                <span class="stage-alert-meta-chip" id="stageAlertSenderInfo">
+                    <i class="ri-user-star-line"></i> Stage Director
+                </span>
+                <span class="stage-alert-meta-chip" id="stageAlertTimeInfo">
+                    <i class="ri-time-line"></i> Just now
+                </span>
+            </div>
+
+            <!-- Acknowledge / Dismiss Button -->
+            <button type="button" class="btn-stage-alert-dismiss" onclick="dismissStageAlertModal()">
+                <i class="ri-check-double-line"></i>
+                <span>ACKNOWLEDGE & DISMISS</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Global Admin Modal (Registration if no admin exists, Login if admin exists) -->
+    <div class="modal-overlay" id="adminLoginModal" data-has-admin="<%= (typeof hasAdmin !== 'undefined' && hasAdmin) ? 'true' : 'false' %>" onclick="handleModalOverlayClick(event)">
+        <div class="modal-card" style="max-width: 480px;">
+            <button type="button" class="modal-close-btn" onclick="toggleAdminModal(false)" aria-label="Close modal">
+                <i class="ri-close-line"></i>
+            </button>
+
+            <% if (typeof hasAdmin !== 'undefined' && !hasAdmin) { %>
+                <!-- FIRST-TIME ADMIN SETUP / REGISTRATION FORM -->
+                <div style="text-align: center; margin-bottom: 1.25rem;">
+                    <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24; font-size: 1.75rem; margin-bottom: 0.75rem; box-shadow: 0 0 15px rgba(245, 158, 11, 0.25);">
+                        <i class="ri-user-add-fill"></i>
+                    </div>
+                    <h3 style="font-family: var(--font-display); font-size: 1.3rem; letter-spacing: 1.5px; color: #fff;">REGISTER FIRST ADMIN</h3>
+                </div>
+
+                <form action="/admin/register" method="POST" class="auth-form" style="margin-top: 0.5rem;">
+                    <div class="form-group">
+                        <label for="adminFullName" class="form-label">Full Name</label>
+                        <div class="input-with-icon">
+                            <i class="ri-user-line input-icon"></i>
+                            <input type="text" id="adminFullName" name="full_name" class="form-control" placeholder="Diaz Pathi" required autocomplete="name">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="adminRegUsername" class="form-label">Username</label>
+                        <div class="input-with-icon">
+                            <i class="ri-user-settings-line input-icon"></i>
+                            <input type="text" id="adminRegUsername" name="username" class="form-control" placeholder="admin" required autocomplete="username">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="adminRegPassword" class="form-label">Password</label>
+                        <div class="input-with-icon password-input-wrap">
+                            <i class="ri-lock-password-line input-icon"></i>
+                            <input type="password" id="adminRegPassword" name="password" class="form-control" placeholder="••••••••" required autocomplete="new-password" style="padding-right: 42px;">
+                            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('adminRegPassword', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
+                                <i class="ri-eye-line"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="adminConfirmPassword" class="form-label">Confirm Password</label>
+                        <div class="input-with-icon password-input-wrap">
+                            <i class="ri-lock-check-line input-icon"></i>
+                            <input type="password" id="adminConfirmPassword" name="confirm_password" class="form-control" placeholder="••••••••" required autocomplete="new-password" style="padding-right: 42px;">
+                            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('adminConfirmPassword', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
+                                <i class="ri-eye-line"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-neon-primary" style="width: 100%; margin-top: 0.5rem; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);">
+                        <i class="ri-shield-check-line"></i>
+                        <span>CREATE ADMIN ACCOUNT</span>
+                    </button>
+                </form>
+
+            <% } else { %>
+                <!-- STANDARD ADMIN LOGIN FORM -->
+                <div style="text-align: center; margin-bottom: 1.25rem;">
+                    <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; background: rgba(0, 240, 255, 0.1); border: 1px solid rgba(0, 240, 255, 0.35); color: #00f0ff; font-size: 1.75rem; margin-bottom: 0.75rem; box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);">
+                        <i class="ri-shield-keyhole-fill"></i>
+                    </div>
+                    <h3 style="font-family: var(--font-display); font-size: 1.3rem; letter-spacing: 1.5px; color: #fff;">ADMIN ACCESS</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Enter administrator database credentials</p>
+                </div>
+
+                <form action="/admin/login" method="POST" class="auth-form" style="margin-top: 0.5rem;">
+                    <div class="form-group">
+                        <label for="adminUsername" class="form-label">Username</label>
+                        <div class="input-with-icon">
+                            <i class="ri-user-3-line input-icon"></i>
+                            <input type="text" id="adminUsername" name="username" class="form-control" placeholder="Enter username" required autocomplete="username">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="adminPassword" class="form-label">Password</label>
+                        <div class="input-with-icon password-input-wrap">
+                            <i class="ri-lock-password-line input-icon"></i>
+                            <input type="password" id="adminPassword" name="password" class="form-control" placeholder="Enter password" required autocomplete="current-password" style="padding-right: 42px;">
+                            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('adminPassword', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
+                                <i class="ri-eye-line"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-neon-primary" style="width: 100%; margin-top: 0.5rem;">
+                        <i class="ri-login-box-line"></i>
+                        <span>LOGIN</span>
+                    </button>
+                </form>
+            <% } %>
+        </div>
+    </div>
+
+    <!-- WI-FI & DEVICE CONNECTION INSTRUCTIONS MODAL -->
+    <div class="modal-overlay" id="networkConnectModal" style="z-index: 10005;" onclick="handleNetworkModalOverlayClick(event)">
+        <div class="modal-card network-modal-card">
+            <!-- Close button top-right -->
+            <button type="button" class="modal-close-btn" onclick="closeNetworkConnectModal()" aria-label="Close modal">
+                <i class="ri-close-line"></i>
+            </button>
+
+            <!-- Glowing Icon Box -->
+            <div style="text-align: center;">
+                <div class="network-modal-icon-box">
+                    <i class="ri-wifi-line"></i>
+                </div>
+                <h3 style="font-family: var(--font-display); font-size: 1.45rem; letter-spacing: 1.5px; color: #fff; margin-bottom: 6px;">
+                    DEVICE WI-FI CONNECTION
+                </h3>
+                <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 1.4rem; line-height: 1.5;">
+                    Follow these steps to connect other phones, tablets, or laptops to the stage system.
+                </p>
+            </div>
+
+            <!-- STEP 1: Wi-Fi Router / Hotspot SSID -->
+            <div class="network-info-panel">
+                <div class="network-info-label">
+                    <span><i class="ri-router-line"></i> STEP 1: CONNECT TO THIS WI-FI ROUTER</span>
+                </div>
+                <div class="network-ssid-badge">
+                    <i class="ri-signal-wifi-3-fill" style="color: #00f0ff; font-size: 1.35rem;"></i>
+                    <span id="netModalSsid"><%= (typeof wifiSsid !== 'undefined' && wifiSsid) ? wifiSsid : 'Stage Wi-Fi / Hotspot' %></span>
+                </div>
+                <p style="font-size: 0.78rem; color: #94a3b8; margin-top: 6px; margin-bottom: 0;">
+                    Ensure all band phones and tablets are connected to this exact Wi-Fi network.
+                </p>
+            </div>
+
+            <!-- STEP 2: SCAN QR CODE WITH PHONE CAMERA -->
+            <div class="network-info-panel" style="border-color: rgba(0, 240, 255, 0.45); background: linear-gradient(180deg, rgba(0, 240, 255, 0.08) 0%, rgba(15, 23, 42, 0.8) 100%);">
+                <div class="network-info-label">
+                    <span><i class="ri-qr-code-line"></i> STEP 2: SCAN QR CODE</span>
+                </div>
+
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 0 6px;">
+                    <div style="background: #070d19; padding: 8px; border-radius: 12px; border: 2px solid #00f0ff; box-shadow: 0 0 25px rgba(0, 240, 255, 0.25); display: inline-block;">
+                        <img id="netModalQrImg" 
+                             src="<%= (typeof qrDataUrl !== 'undefined' && qrDataUrl) ? qrDataUrl : '/api/qrcode' %>" 
+                             alt="Live QR Code" 
+                             width="150" 
+                             height="150"
+                             style="display: block; border-radius: 6px; image-rendering: pixelated;">
+                    </div>
+                    <p style="font-size: 0.8rem; color: #cbd5e1; margin: 8px 0 0; text-align: center; line-height: 1.4;">
+                        Point any phone camera (iPhone or Android) to open the teleprompter directly.
+                    </p>
+                </div>
+            </div>
+
+            <!-- STEP 3: TYPE WEBSITE NAME IN BROWSER -->
+            <div class="network-info-panel" style="border-color: rgba(168, 85, 247, 0.45);">
+                <div class="network-info-label">
+                    <span><i class="ri-global-line"></i> STEP 3: OR TYPE WEBSITE NAME IN BROWSER</span>
+                </div>
+
+                <!-- Local Domain Website Name: neonvibes.local:3000 -->
+                <div class="network-url-input-wrap" style="border-color: rgba(168, 85, 247, 0.45); background: rgba(88, 28, 135, 0.15);">
+                    <i class="ri-compass-3-line" style="color: #c084fc; font-size: 1.15rem; flex-shrink: 0;"></i>
+                    <span class="network-url-text" id="netModalDomainUrl" style="color: #e9d5ff; font-weight: 700;" title="Local Domain Website Address"><%= typeof localDomainUrl !== 'undefined' ? localDomainUrl : 'http://neonvibes.local:3000' %></span>
+                    <button type="button" class="btn-copy-network-link" onclick="copyNetworkLink('', this)" data-target="netModalDomainUrl" title="Copy web link to clipboard" style="border-color: rgba(168, 85, 247, 0.5); color: #c084fc; background: rgba(168, 85, 247, 0.2);">
+                        <i class="ri-file-copy-line"></i>
+                    </button>
+                </div>
+
+                <!-- Direct Wi-Fi IP Fallback -->
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 0.76rem; color: #64748b;">
+                    <span>Direct Wi-Fi IP:</span>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span id="netModalUrl" style="font-family: monospace; color: #94a3b8; font-weight: 600;"><%= typeof networkUrl !== 'undefined' ? networkUrl : 'http://127.0.0.1:3000' %></span>
+                        <button type="button" onclick="copyNetworkLink('', this)" data-target="netModalUrl" style="background: none; border: none; color: #38bdf8; cursor: pointer; padding: 0; font-size: 0.75rem;">
+                            <i class="ri-file-copy-line"></i> Copy
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Done / Dismiss Button -->
+            <button type="button" class="btn-neon-primary" onclick="closeNetworkConnectModal()" style="width: 100%; padding: 12px; font-size: 0.9rem;">
+                <i class="ri-check-line"></i>
+                <span>CLOSE CONNECTION GUIDE</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- External Custom JavaScript File -->
+    <script src="/js/script.js?v=<%= Date.now() %>"></script>
+</body>
+</html>

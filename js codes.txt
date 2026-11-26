@@ -1,0 +1,4 @@
+http://192.168.43.193:3000/demo.html   ----------load the web page to other devices--------------
+
+node bpm-test.js  ------------ start the server---------------
+npx kill-port 3000 ------------ kill port -----------------
